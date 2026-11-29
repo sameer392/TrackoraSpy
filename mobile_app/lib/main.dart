@@ -1,5 +1,9 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import 'providers/auth_providers.dart';
+import 'screens/home_screen.dart';
+import 'screens/login_screen.dart';
 
 void main() {
   runApp(
@@ -20,23 +24,20 @@ class MyApp extends StatelessWidget {
         colorScheme: ColorScheme.fromSeed(seedColor: Colors.blue),
         useMaterial3: true,
       ),
-      home: const MyHomePage(),
+      home: const _AuthGate(),
     );
   }
 }
 
-class MyHomePage extends StatelessWidget {
-  const MyHomePage({super.key});
+/// Shows the login screen until the user is signed in.
+class _AuthGate extends ConsumerWidget {
+  const _AuthGate();
 
   @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('TrackoraSpy'),
-      ),
-      body: const Center(
-        child: Text('Welcome to TrackoraSpy!'),
-      ),
-    );
+  Widget build(BuildContext context, WidgetRef ref) {
+    final status = ref.watch(authControllerProvider.select((s) => s.status));
+    return status == AuthStatus.signedIn
+        ? const HomeScreen()
+        : const LoginScreen();
   }
 }
