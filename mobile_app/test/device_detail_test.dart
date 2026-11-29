@@ -1,26 +1,56 @@
+import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:mobile_app/models/camera_session.dart';
 import 'package:mobile_app/models/family_device.dart';
 import 'package:mobile_app/providers/auth_providers.dart';
 import 'package:mobile_app/providers/device_providers.dart';
-import 'package:dio/dio.dart';
 import 'package:mobile_app/providers/session_providers.dart';
 import 'package:mobile_app/screens/devices_screen.dart';
 import 'package:mobile_app/services/session_api.dart';
 
 import 'support/fakes.dart';
 
-/// Records the device codes that were requested.
+/// Keeps sessions in memory and records what the screen asked for.
 class RecordingSessionApi extends SessionApi {
-  RecordingSessionApi() : super(Dio());
+  RecordingSessionApi({List<CameraSession> sessions = const []})
+      : sessions = List.of(sessions),
+        super(Dio());
 
+  final List<CameraSession> sessions;
   final List<String> requestedCodes = [];
+  final List<String> actions = [];
+
+  @override
+  Future<List<CameraSession>> listSessions({required String token}) async {
+    return List.of(sessions);
+  }
 
   @override
   Future<void> requestSession({required String token, required String deviceCode}) async {
     requestedCodes.add(deviceCode);
+  }
+
+  @override
+  Future<void> acceptSession({required String token, required int id}) async {
+    actions.add('accept:$id');
+  }
+
+  @override
+  Future<void> denySession({required String token, required int id}) async {
+    actions.add('deny:$id');
+  }
+
+  @override
+  Future<void> endSession({required String token, required int id}) async {
+    actions.add('end:$id');
+  }
+
+  @override
+  Future<void> cancelSession({required String token, required int id}) async {
+    actions.add('cancel:$id');
   }
 }
 
@@ -39,15 +69,22 @@ final _tablet = FamilyDevice(
   status: 'pending',
 );
 
-Widget _screen({required FakeDeviceApi deviceApi}) {
+Widget _screen({
+  required FakeDeviceApi deviceApi,
+  RecordingSessionApi? sessionApi,
+}) {
   return ProviderScope(
     overrides: [
       deviceApiProvider.overrideWithValue(deviceApi),
+      sessionApiProvider.overrideWithValue(sessionApi ?? RecordingSessionApi()),
       tokenStorageProvider.overrideWithValue(FakeTokenStorage()..saved = 'tok-123'),
     ],
     child: const MaterialApp(home: DevicesScreen()),
   );
 }
+
+/// Ends the test's widget tree so the screen's refresh timer is cancelled.
+Future<void> _close(WidgetTester tester) => tester.pumpWidget(const SizedBox());
 
 void main() {
   testWidgets('tapping a device opens its details', (tester) async {
@@ -61,18 +98,15 @@ void main() {
     expect(find.text('DEV-002'), findsOneWidget);
     expect(find.text('pending'), findsOneWidget);
     expect(find.byKey(const Key('delete-device')), findsOneWidget);
+    await _close(tester);
   });
 
   testWidgets('Request live view sends a request for this device without typing an ID',
       (tester) async {
     final sessionApi = RecordingSessionApi();
-    await tester.pumpWidget(ProviderScope(
-      overrides: [
-        deviceApiProvider.overrideWithValue(FakeDeviceApi(devices: [_phone])),
-        sessionApiProvider.overrideWithValue(sessionApi),
-        tokenStorageProvider.overrideWithValue(FakeTokenStorage()..saved = 'tok-123'),
-      ],
-      child: const MaterialApp(home: DevicesScreen()),
+    await tester.pumpWidget(_screen(
+      deviceApi: FakeDeviceApi(devices: [_phone]),
+      sessionApi: sessionApi,
     ));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('device-1')));
@@ -83,6 +117,30 @@ void main() {
 
     expect(sessionApi.requestedCodes, ['DEV-001']);
     expect(find.text('Live view requested. Waiting for the owner.'), findsOneWidget);
+    await _close(tester);
+  });
+
+  testWidgets('a pending request for this device shows Approve and Deny, and no request button',
+      (tester) async {
+    final sessionApi = RecordingSessionApi(sessions: [
+      const CameraSession(id: 7, deviceId: 1, requestedByUserId: 9, status: 'requested'),
+    ]);
+    await tester.pumpWidget(_screen(
+      deviceApi: FakeDeviceApi(devices: [_phone]),
+      sessionApi: sessionApi,
+    ));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('device-1')));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('request-live-view')), findsNothing);
+    expect(find.byKey(const Key('approve-live')), findsOneWidget);
+    expect(find.byKey(const Key('deny-live')), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('approve-live')));
+    await tester.pumpAndSettle();
+    expect(sessionApi.actions, ['accept:7']);
+    await _close(tester);
   });
 
   testWidgets('cancelling the confirmation keeps the device', (tester) async {
@@ -99,6 +157,7 @@ void main() {
 
     expect(api.devices, hasLength(1));
     expect(find.byKey(const Key('delete-device')), findsOneWidget);
+    await _close(tester);
   });
 
   testWidgets('confirming delete removes the device and returns to the list',
@@ -118,6 +177,7 @@ void main() {
     expect(find.byKey(const Key('device-1')), findsNothing);
     expect(find.byKey(const Key('device-2')), findsOneWidget);
     expect(find.byKey(const Key('delete-device')), findsNothing);
+    await _close(tester);
   });
 
   testWidgets('a refused delete shows the message and keeps the device', (tester) async {
@@ -135,5 +195,6 @@ void main() {
 
     expect(find.text('That device could not be deleted.'), findsOneWidget);
     expect(api.devices, hasLength(1));
+    await _close(tester);
   });
 }

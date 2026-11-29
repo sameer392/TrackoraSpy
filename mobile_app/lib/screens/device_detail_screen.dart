@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -5,12 +7,22 @@ import '../models/api_exception.dart';
 import '../models/family_device.dart';
 import '../providers/device_providers.dart';
 import '../providers/session_providers.dart';
+import 'live_view_screen.dart';
 
-/// Details of one device, with a delete option at the bottom.
+/// Details of one device. The live-view area shows what is happening with
+/// this device: a request to approve, a request waiting for the owner, a
+/// session to watch or end, or a button to ask for a live view.
 class DeviceDetailScreen extends ConsumerStatefulWidget {
-  const DeviceDetailScreen({super.key, required this.device});
+  const DeviceDetailScreen({
+    super.key,
+    required this.device,
+    this.refreshInterval = const Duration(seconds: 5),
+  });
 
   final FamilyDevice device;
+
+  /// How often to reload session state while the screen is open.
+  final Duration refreshInterval;
 
   @override
   ConsumerState<DeviceDetailScreen> createState() => _DeviceDetailScreenState();
@@ -18,30 +30,43 @@ class DeviceDetailScreen extends ConsumerStatefulWidget {
 
 class _DeviceDetailScreenState extends ConsumerState<DeviceDetailScreen> {
   bool _deleting = false;
-  bool _requesting = false;
+  bool _busy = false;
+  Timer? _refreshTimer;
 
-  /// Asks the device's owner to open a live view, using the device ID shown
-  /// on this screen, so nothing needs to be typed.
-  Future<void> _requestLiveView() async {
-    setState(() => _requesting = true);
+  @override
+  void initState() {
+    super.initState();
+    _refresh();
+    _refreshTimer = Timer.periodic(widget.refreshInterval, (_) => _refresh());
+  }
+
+  @override
+  void dispose() {
+    _refreshTimer?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _refresh() async {
+    if (mounted) {
+      await ref.read(sessionsControllerProvider.notifier).refresh();
+    }
+  }
+
+  /// Runs one session action, showing any server message in a snackbar.
+  Future<void> _run(Future<void> Function() action, {String? success}) async {
+    setState(() => _busy = true);
     try {
-      await ref
-          .read(sessionsControllerProvider.notifier)
-          .request(widget.device.deviceId);
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Live view requested. Waiting for the owner.')),
-        );
+      await action();
+      if (mounted && success != null) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(success)));
       }
     } on ApiException catch (error) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(error.message)),
-        );
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error.message)));
       }
     } finally {
       if (mounted) {
-        setState(() => _requesting = false);
+        setState(() => _busy = false);
       }
     }
   }
@@ -94,6 +119,7 @@ class _DeviceDetailScreenState extends ConsumerState<DeviceDetailScreen> {
     final theme = Theme.of(context);
     final device = widget.device;
     final lastSeen = device.lastSeenAt;
+    final view = ref.watch(sessionsControllerProvider).asData?.value;
 
     return Scaffold(
       appBar: AppBar(title: Text(device.deviceName)),
@@ -111,12 +137,7 @@ class _DeviceDetailScreenState extends ConsumerState<DeviceDetailScreen> {
             value: lastSeen == null ? 'Never' : _formatLastSeen(lastSeen),
           ),
           const SizedBox(height: 32),
-          FilledButton.icon(
-            key: const Key('request-live-view'),
-            icon: const Icon(Icons.videocam),
-            label: const Text('Request live view'),
-            onPressed: _requesting ? null : _requestLiveView,
-          ),
+          _liveViewArea(view),
         ],
       ),
       bottomNavigationBar: SafeArea(
@@ -138,6 +159,123 @@ class _DeviceDetailScreenState extends ConsumerState<DeviceDetailScreen> {
           ),
         ),
       ),
+    );
+  }
+
+  /// The live-view part of the page. Shows only what applies to this device.
+  Widget _liveViewArea(SessionsView? view) {
+    final id = widget.device.id;
+    if (view == null) {
+      return const Center(child: CircularProgressIndicator());
+    }
+
+    final active = view.active.where((s) => s.deviceId == id).toList();
+    if (active.isNotEmpty) {
+      final session = active.first;
+      final canWatch = view.viewable.any((s) => s.id == session.id);
+      return Column(
+        children: [
+          const Text('Live view is running.'),
+          const SizedBox(height: 12),
+          if (canWatch)
+            FilledButton.icon(
+              key: const Key('watch-live'),
+              icon: const Icon(Icons.videocam),
+              label: const Text('Watch live view'),
+              onPressed: _busy
+                  ? null
+                  : () => Navigator.of(context).push(
+                        MaterialPageRoute(
+                          builder: (_) => LiveViewScreen(sessionId: session.id),
+                        ),
+                      ),
+            ),
+          const SizedBox(height: 12),
+          OutlinedButton(
+            key: const Key('end-live'),
+            onPressed: _busy
+                ? null
+                : () => _run(
+                      () => ref.read(sessionsControllerProvider.notifier).end(session.id),
+                      success: 'Live view ended.',
+                    ),
+            child: const Text('End live view'),
+          ),
+        ],
+      );
+    }
+
+    final incoming = view.incoming.where((s) => s.deviceId == id).toList();
+    if (incoming.isNotEmpty) {
+      final session = incoming.first;
+      return Column(
+        children: [
+          const Text('Someone has asked to watch this phone.'),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              Expanded(
+                child: OutlinedButton(
+                  key: const Key('deny-live'),
+                  onPressed: _busy
+                      ? null
+                      : () => _run(
+                            () => ref.read(sessionsControllerProvider.notifier).deny(session.id),
+                            success: 'Request denied.',
+                          ),
+                  child: const Text('Deny'),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: FilledButton(
+                  key: const Key('approve-live'),
+                  onPressed: _busy
+                      ? null
+                      : () => _run(
+                            () => ref.read(sessionsControllerProvider.notifier).accept(session.id),
+                            success: 'Approved. The camera will start shortly.',
+                          ),
+                  child: const Text('Approve'),
+                ),
+              ),
+            ],
+          ),
+        ],
+      );
+    }
+
+    final outgoing = view.outgoing.where((s) => s.deviceId == id).toList();
+    if (outgoing.isNotEmpty) {
+      final session = outgoing.first;
+      return Column(
+        children: [
+          const Text('Waiting for the owner to approve your request.'),
+          const SizedBox(height: 12),
+          OutlinedButton(
+            key: const Key('cancel-live'),
+            onPressed: _busy
+                ? null
+                : () => _run(
+                      () => ref.read(sessionsControllerProvider.notifier).cancel(session.id),
+                      success: 'Request cancelled.',
+                    ),
+            child: const Text('Cancel request'),
+          ),
+        ],
+      );
+    }
+
+    return FilledButton.icon(
+      key: const Key('request-live-view'),
+      icon: const Icon(Icons.videocam),
+      label: const Text('Request live view'),
+      onPressed: _busy
+          ? null
+          : () => _run(
+                () => ref.read(sessionsControllerProvider.notifier).request(widget.device.deviceId),
+                success: 'Live view requested. Waiting for the owner.',
+              ),
     );
   }
 

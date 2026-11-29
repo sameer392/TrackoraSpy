@@ -6,7 +6,6 @@ import '../providers/auth_providers.dart';
 import '../providers/device_providers.dart';
 import 'device_detail_screen.dart';
 import 'pair_device_screen.dart';
-import 'sessions_screen.dart';
 
 /// Lists the devices paired with the signed-in account.
 class DevicesScreen extends ConsumerWidget {
@@ -32,14 +31,6 @@ class DevicesScreen extends ConsumerWidget {
           ],
         ),
         actions: [
-          IconButton(
-            key: const Key('open-sessions'),
-            tooltip: 'Sessions',
-            icon: const Icon(Icons.videocam),
-            onPressed: () => Navigator.of(context).push(
-              MaterialPageRoute(builder: (_) => const SessionsScreen()),
-            ),
-          ),
           IconButton(
             tooltip: 'Sign out',
             icon: const Icon(Icons.logout),
