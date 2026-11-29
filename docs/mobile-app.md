@@ -48,6 +48,6 @@ flutter build apk --debug
 
 ## Before release
 
-- Change `applicationId` and `namespace` from `com.example.mobile_app`.
+- Change `applicationId` and `namespace` from `com.trackora.spy`.
 - Add a real release signing config. The release build currently uses the debug key.
 - Point the API base URL at the deployed backend instead of `127.0.0.1`. The Android emulator reaches the host machine at `10.0.2.2`.
