@@ -63,6 +63,18 @@ class SessionApi {
     );
   }
 
+  /// One session by id. Used by the live view to notice when it has ended.
+  Future<CameraSession> getSession({required String token, required int id}) async {
+    final body = await _send(
+      () => _dio.get<Map<String, dynamic>>('/sessions/$id', options: _auth(token)),
+    );
+    final data = body['data'];
+    if (data is! Map<String, dynamic>) {
+      throw const ApiException('Unexpected response from the server.');
+    }
+    return CameraSession.fromJson(data);
+  }
+
   Future<void> _post(String token, int id, String action) async {
     await _send(
       () => _dio.post<Map<String, dynamic>>(
@@ -96,6 +108,7 @@ class SessionApi {
       case 404:
         return const ApiException('That device or session no longer exists.');
       case 400:
+      case 409:
         final data = response?.data;
         final message = data is Map<String, dynamic> ? data['message'] : null;
         return ApiException(

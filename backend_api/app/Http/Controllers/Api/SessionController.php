@@ -31,6 +31,17 @@ class SessionController extends Controller
             return response()->json(['message' => 'Device not found'], 404);
         }
 
+        // One pending request per device and requester; the owner answers the first.
+        $alreadyPending = CameraSession::where('device_id', $device->id)
+            ->where('requested_by_user_id', $user->id)
+            ->where('status', 'requested')
+            ->exists();
+        if ($alreadyPending) {
+            return response()->json([
+                'message' => 'You already have a pending request for this device.',
+            ], 409);
+        }
+
         // Business rule: A request must reference an existing, non-revoked device.
         // Since revocation is 'destroy', we just need to check if it exists.
         // But we also need to ensure the device is currently 'active' or 'pending' if we want to be strict.

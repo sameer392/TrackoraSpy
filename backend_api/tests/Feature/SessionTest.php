@@ -121,4 +121,20 @@ class SessionTest extends TestCase
 
         $response->assertStatus(422);
     }
+
+    #[\PHPUnit\Framework\Attributes\Test]
+    public function user_cannot_have_two_pending_requests_for_the_same_device(): void
+    {
+        $owner = UserFactory::new()->create();
+        $requester = UserFactory::new()->create();
+        $device = FamilyDeviceFactory::new()->forUser($owner)->create();
+        $token = $requester->createToken('test')->plainTextToken;
+
+        $this->withToken($token)->postJson('/api/sessions', ['device_id' => $device->id])
+            ->assertStatus(201);
+        $this->withToken($token)->postJson('/api/sessions', ['device_id' => $device->id])
+            ->assertStatus(409)
+            ->assertJsonPath('message', 'You already have a pending request for this device.');
+        $this->assertDatabaseCount('camera_sessions', 1);
+    }
 }
