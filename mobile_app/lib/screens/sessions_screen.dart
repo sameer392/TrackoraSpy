@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../models/api_exception.dart';
 import '../models/camera_session.dart';
 import '../providers/session_providers.dart';
+import 'live_view_screen.dart';
 import 'request_session_screen.dart';
 
 /// Shows camera session requests and running sessions.
@@ -115,6 +116,16 @@ class SessionsScreen extends ConsumerWidget {
                     _SessionTile(
                       session: session,
                       actions: [
+                        if (view.viewable.any((s) => s.id == session.id))
+                          TextButton(
+                            key: Key('watch-${session.id}'),
+                            onPressed: () => Navigator.of(context).push(
+                              MaterialPageRoute(
+                                builder: (_) => LiveViewScreen(sessionId: session.id),
+                              ),
+                            ),
+                            child: const Text('Watch'),
+                          ),
                         FilledButton.tonal(
                           key: Key('end-${session.id}'),
                           onPressed: () => _run(

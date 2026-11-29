@@ -1,10 +1,14 @@
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter_webrtc/flutter_webrtc.dart';
 import 'package:mobile_app/models/family_device.dart';
 import 'package:mobile_app/models/login_result.dart';
 import 'package:mobile_app/services/auth_api.dart';
 import 'package:mobile_app/services/device_api.dart';
 import 'package:mobile_app/services/device_registration_api.dart';
+import 'package:mobile_app/services/live_session.dart';
 import 'package:mobile_app/services/pairing_api.dart';
+import 'package:mobile_app/services/signal_api.dart';
 import 'package:mobile_app/services/token_storage.dart';
 
 /// Returns a canned login result or throws the configured exception.
@@ -148,4 +152,69 @@ class FakeDeviceRegistrationApi extends DeviceRegistrationApi {
       throw heartbeatError!;
     }
   }
+}
+
+/// Signaling API with a settable list of active sessions. Sent messages are
+/// recorded and nothing is relayed.
+class FakeSignalApi extends SignalApi {
+  FakeSignalApi({List<int> activeIds = const []})
+      : activeIds = List.of(activeIds),
+        super(Dio());
+
+  final List<int> activeIds;
+  final List<String> sent = [];
+
+  @override
+  Future<List<int>> activeSessionIds({required String deviceToken}) async {
+    return List.of(activeIds);
+  }
+
+  @override
+  Future<void> send({
+    required String token,
+    required int sessionId,
+    required String type,
+    required String payload,
+  }) async {
+    sent.add('$sessionId:$type');
+  }
+
+  @override
+  Future<List<SignalMessage>> fetch({
+    required String token,
+    required int sessionId,
+    required int after,
+  }) async {
+    return const [];
+  }
+}
+
+/// Live session that does not touch the camera or the network. It records
+/// start and stop, and can be told to fail to start.
+class FakeLiveSession implements LiveSession {
+  FakeLiveSession(this.sessionId, {this.startError});
+
+  final int sessionId;
+  final LiveSessionException? startError;
+  bool started = false;
+  bool stopped = false;
+
+  @override
+  Future<void> start() async {
+    if (startError != null) {
+      throw startError!;
+    }
+    started = true;
+  }
+
+  @override
+  Future<void> stop() async {
+    stopped = true;
+  }
+
+  @override
+  ValueListenable<bool> get connected => ValueNotifier(false);
+
+  @override
+  RTCVideoRenderer? get renderer => null;
 }

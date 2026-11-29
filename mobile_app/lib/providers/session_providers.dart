@@ -16,6 +16,7 @@ class SessionsView {
     required this.incoming,
     required this.outgoing,
     required this.active,
+    this.viewable = const [],
   });
 
   /// Requests for devices the user owns. The user can accept or deny them.
@@ -26,6 +27,9 @@ class SessionsView {
 
   /// Sessions that are running now. Either side can end them.
   final List<CameraSession> active;
+
+  /// Active sessions this account requested, so it can watch the camera.
+  final List<CameraSession> viewable;
 
   bool get isEmpty => incoming.isEmpty && outgoing.isEmpty && active.isEmpty;
 }
@@ -54,15 +58,20 @@ class SessionsController extends AsyncNotifier<SessionsView> {
     final token = await _requireToken();
     final devices = await ref.read(deviceApiProvider).listDevices(token: token);
     final ownedDeviceIds = devices.map((device) => device.id).toSet();
+    final me = ref.read(authControllerProvider).userId;
     final sessions =
         await ref.read(sessionApiProvider).listSessions(token: token);
 
     final incoming = <CameraSession>[];
     final outgoing = <CameraSession>[];
     final active = <CameraSession>[];
+    final viewable = <CameraSession>[];
     for (final session in sessions) {
       if (session.status == 'active') {
         active.add(session);
+        if (me != null && session.requestedByUserId == me) {
+          viewable.add(session);
+        }
       } else if (session.status == 'requested') {
         if (ownedDeviceIds.contains(session.deviceId)) {
           incoming.add(session);
@@ -71,7 +80,12 @@ class SessionsController extends AsyncNotifier<SessionsView> {
         }
       }
     }
-    return SessionsView(incoming: incoming, outgoing: outgoing, active: active);
+    return SessionsView(
+      incoming: incoming,
+      outgoing: outgoing,
+      active: active,
+      viewable: viewable,
+    );
   }
 
   /// Reloads the sessions. The previous view stays visible while loading.

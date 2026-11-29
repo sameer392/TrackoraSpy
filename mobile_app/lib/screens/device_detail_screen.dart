@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../models/api_exception.dart';
 import '../models/family_device.dart';
 import '../providers/device_providers.dart';
+import '../providers/session_providers.dart';
 
 /// Details of one device, with a delete option at the bottom.
 class DeviceDetailScreen extends ConsumerStatefulWidget {
@@ -17,6 +18,33 @@ class DeviceDetailScreen extends ConsumerStatefulWidget {
 
 class _DeviceDetailScreenState extends ConsumerState<DeviceDetailScreen> {
   bool _deleting = false;
+  bool _requesting = false;
+
+  /// Asks the device's owner to open a live view, using the device ID shown
+  /// on this screen, so nothing needs to be typed.
+  Future<void> _requestLiveView() async {
+    setState(() => _requesting = true);
+    try {
+      await ref
+          .read(sessionsControllerProvider.notifier)
+          .request(widget.device.deviceId);
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Live view requested. Waiting for the owner.')),
+        );
+      }
+    } on ApiException catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(error.message)),
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _requesting = false);
+      }
+    }
+  }
 
   Future<void> _confirmAndDelete() async {
     final confirmed = await showDialog<bool>(
@@ -81,6 +109,13 @@ class _DeviceDetailScreenState extends ConsumerState<DeviceDetailScreen> {
           _DetailRow(
             label: 'Last seen',
             value: lastSeen == null ? 'Never' : _formatLastSeen(lastSeen),
+          ),
+          const SizedBox(height: 32),
+          FilledButton.icon(
+            key: const Key('request-live-view'),
+            icon: const Icon(Icons.videocam),
+            label: const Text('Request live view'),
+            onPressed: _requesting ? null : _requestLiveView,
           ),
         ],
       ),

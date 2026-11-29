@@ -5,9 +5,24 @@ import 'package:material_ui/material_ui.dart';
 import 'package:mobile_app/models/family_device.dart';
 import 'package:mobile_app/providers/auth_providers.dart';
 import 'package:mobile_app/providers/device_providers.dart';
+import 'package:dio/dio.dart';
+import 'package:mobile_app/providers/session_providers.dart';
 import 'package:mobile_app/screens/devices_screen.dart';
+import 'package:mobile_app/services/session_api.dart';
 
 import 'support/fakes.dart';
+
+/// Records the device codes that were requested.
+class RecordingSessionApi extends SessionApi {
+  RecordingSessionApi() : super(Dio());
+
+  final List<String> requestedCodes = [];
+
+  @override
+  Future<void> requestSession({required String token, required String deviceCode}) async {
+    requestedCodes.add(deviceCode);
+  }
+}
 
 final _phone = FamilyDevice(
   id: 1,
@@ -46,6 +61,28 @@ void main() {
     expect(find.text('DEV-002'), findsOneWidget);
     expect(find.text('pending'), findsOneWidget);
     expect(find.byKey(const Key('delete-device')), findsOneWidget);
+  });
+
+  testWidgets('Request live view sends a request for this device without typing an ID',
+      (tester) async {
+    final sessionApi = RecordingSessionApi();
+    await tester.pumpWidget(ProviderScope(
+      overrides: [
+        deviceApiProvider.overrideWithValue(FakeDeviceApi(devices: [_phone])),
+        sessionApiProvider.overrideWithValue(sessionApi),
+        tokenStorageProvider.overrideWithValue(FakeTokenStorage()..saved = 'tok-123'),
+      ],
+      child: const MaterialApp(home: DevicesScreen()),
+    ));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('device-1')));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const Key('request-live-view')));
+    await tester.pumpAndSettle();
+
+    expect(sessionApi.requestedCodes, ['DEV-001']);
+    expect(find.text('Live view requested. Waiting for the owner.'), findsOneWidget);
   });
 
   testWidgets('cancelling the confirmation keeps the device', (tester) async {

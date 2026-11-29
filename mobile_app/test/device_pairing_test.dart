@@ -8,6 +8,7 @@ import 'package:mobile_app/models/login_result.dart';
 import 'package:mobile_app/providers/auth_providers.dart';
 import 'package:mobile_app/providers/device_mode_providers.dart';
 import 'package:mobile_app/providers/device_providers.dart';
+import 'package:mobile_app/providers/live_providers.dart';
 import 'package:mobile_app/screens/monitored_device_screen.dart';
 import 'package:mobile_app/screens/pair_device_screen.dart';
 import 'package:mobile_app/services/auth_api.dart';
@@ -35,6 +36,7 @@ ProviderScope _app({
       ),
       deviceApiProvider.overrideWithValue(FakeDeviceApi()),
       pairingApiProvider.overrideWithValue(pairingApi ?? FakePairingApi()),
+      signalApiProvider.overrideWithValue(FakeSignalApi()),
       deviceRegistrationApiProvider
           .overrideWithValue(registrationApi ?? FakeDeviceRegistrationApi()),
     ],
