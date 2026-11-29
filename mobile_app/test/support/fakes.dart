@@ -6,6 +6,7 @@ import 'package:mobile_app/models/login_result.dart';
 import 'package:mobile_app/services/auth_api.dart';
 import 'package:mobile_app/services/device_api.dart';
 import 'package:mobile_app/services/device_registration_api.dart';
+import 'package:mobile_app/providers/monitor_providers.dart';
 import 'package:mobile_app/services/live_session.dart';
 import 'package:mobile_app/services/pairing_api.dart';
 import 'package:mobile_app/services/signal_api.dart';
@@ -225,4 +226,20 @@ class FakeLiveSession implements LiveSession {
 
   @override
   RTCVideoRenderer? get renderer => null;
+}
+
+/// Monitor control that does nothing, so tests never start the real service.
+class FakeMonitorControl implements MonitorControl {
+  int starts = 0;
+  int stops = 0;
+
+  @override
+  Future<void> start() async {
+    starts++;
+  }
+
+  @override
+  Future<void> stop() async {
+    stops++;
+  }
 }

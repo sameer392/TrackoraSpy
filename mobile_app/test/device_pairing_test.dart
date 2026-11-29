@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:mobile_app/main.dart';
+import 'package:mobile_app/providers/monitor_providers.dart';
 import 'package:mobile_app/models/api_exception.dart';
 import 'package:mobile_app/models/login_result.dart';
 import 'package:mobile_app/providers/auth_providers.dart';
@@ -24,6 +25,7 @@ ProviderScope _app({
   return ProviderScope(
     overrides: [
       tokenStorageProvider.overrideWithValue(storage),
+      monitorControlProvider.overrideWithValue(FakeMonitorControl()),
       authApiProvider.overrideWithValue(
         authApi ??
             FakeAuthApi(

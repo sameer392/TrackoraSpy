@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:mobile_app/main.dart';
+import 'package:mobile_app/providers/monitor_providers.dart';
 import 'package:mobile_app/models/login_result.dart';
 import 'package:mobile_app/providers/auth_providers.dart';
 import 'package:mobile_app/providers/device_providers.dart';
@@ -41,6 +42,7 @@ Widget _app({required RestoreFakeAuthApi api, required FakeTokenStorage storage}
     overrides: [
       authApiProvider.overrideWithValue(api),
       tokenStorageProvider.overrideWithValue(storage),
+      monitorControlProvider.overrideWithValue(FakeMonitorControl()),
       deviceApiProvider.overrideWithValue(FakeDeviceApi()),
     ],
     child: const MyApp(),

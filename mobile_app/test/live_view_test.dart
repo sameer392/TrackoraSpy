@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:mobile_app/main.dart';
+import 'package:mobile_app/providers/monitor_providers.dart';
 import 'package:mobile_app/models/login_result.dart';
 import 'package:mobile_app/providers/auth_providers.dart';
 import 'package:mobile_app/providers/device_mode_providers.dart';
@@ -66,6 +67,7 @@ void main() {
     await tester.pumpWidget(ProviderScope(
       overrides: [
         tokenStorageProvider.overrideWithValue(storage),
+        monitorControlProvider.overrideWithValue(FakeMonitorControl()),
         signalApiProvider.overrideWithValue(signalApi),
         deviceRegistrationApiProvider.overrideWithValue(FakeDeviceRegistrationApi()),
         liveStreamerFactoryProvider.overrideWithValue((token, sessionId) {
@@ -91,6 +93,7 @@ void main() {
     await tester.pumpWidget(ProviderScope(
       overrides: [
         tokenStorageProvider.overrideWithValue(storage),
+        monitorControlProvider.overrideWithValue(FakeMonitorControl()),
         signalApiProvider.overrideWithValue(FakeSignalApi(activeIds: [9])),
         deviceRegistrationApiProvider.overrideWithValue(FakeDeviceRegistrationApi()),
         liveStreamerFactoryProvider.overrideWithValue((token, sessionId) {
@@ -116,6 +119,7 @@ void main() {
     await tester.pumpWidget(ProviderScope(
       overrides: [
         tokenStorageProvider.overrideWithValue(storage),
+        monitorControlProvider.overrideWithValue(FakeMonitorControl()),
         authApiProvider.overrideWithValue(FakeAuthApi(
           result: const LoginResult(token: 'account-token', userName: 'T'),
         )),

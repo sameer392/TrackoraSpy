@@ -4,6 +4,7 @@ import '../models/api_exception.dart';
 import '../services/device_registration_api.dart';
 import '../services/pairing_api.dart';
 import 'auth_providers.dart';
+import 'monitor_providers.dart';
 
 final pairingApiProvider = Provider<PairingApi>((ref) {
   return PairingApi(ref.watch(dioProvider));
@@ -37,9 +38,13 @@ class DeviceModeController extends Notifier<DeviceModeState> {
 
   Future<void> _restore() async {
     final token = await ref.read(tokenStorageProvider).readDeviceToken();
-    state = token == null
-        ? const DeviceModeState(status: DeviceModeStatus.notRegistered)
-        : DeviceModeState(status: DeviceModeStatus.registered, token: token);
+    if (token == null) {
+      state = const DeviceModeState(status: DeviceModeStatus.notRegistered);
+      return;
+    }
+    state = DeviceModeState(status: DeviceModeStatus.registered, token: token);
+    // Keep checking in after the app was closed and reopened.
+    await ref.read(monitorControlProvider).start();
   }
 
   /// Registers this phone with a pairing code from the owner's app.
@@ -50,6 +55,7 @@ class DeviceModeController extends Notifier<DeviceModeState> {
           deviceName: deviceName,
         );
     await ref.read(tokenStorageProvider).saveDeviceToken(result.token);
+    await ref.read(monitorControlProvider).start();
     state = DeviceModeState(
       status: DeviceModeStatus.registered,
       token: result.token,
@@ -59,6 +65,7 @@ class DeviceModeController extends Notifier<DeviceModeState> {
 
   /// Stops this phone acting as a monitored device.
   Future<void> forget() async {
+    await ref.read(monitorControlProvider).stop();
     final token = state.token;
     if (token != null) {
       try {

@@ -6,8 +6,11 @@ import 'providers/device_mode_providers.dart';
 import 'screens/devices_screen.dart';
 import 'screens/login_screen.dart';
 import 'screens/monitored_device_screen.dart';
+import 'services/monitor_service.dart';
 
-void main() {
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await configureMonitorService();
   runApp(
     const ProviderScope(
       child: MyApp(),
