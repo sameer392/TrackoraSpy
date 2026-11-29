@@ -43,7 +43,7 @@ Open items:
 
 Open items:
 1. The Flutter package name is still `mobile_app`. Rename it when the app is ready for release.
-2. The Android `applicationId` and `namespace` are still `com.trackora.spy`. Change them before publishing.
+2. The Android `applicationId` and `namespace` are `com.trackora.spy`. Keep them stable once published.
 3. Some plugins have not migrated to Built-in Kotlin. The build still passes.
 
 ## Consent and legal
