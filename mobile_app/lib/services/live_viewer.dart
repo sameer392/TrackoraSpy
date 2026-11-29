@@ -28,6 +28,7 @@ class LiveViewer implements LiveSession {
   Timer? _poll;
   int _lastId = 0;
   bool _remoteSet = false;
+  bool _polling = false;
   final List<RTCIceCandidate> _pending = [];
 
   @override
@@ -74,6 +75,16 @@ class LiveViewer implements LiveSession {
   /// Reads the camera's offer and candidates, answers once, and applies the
   /// candidates. Errors are retried on the next tick.
   Future<void> _pullOffer() async {
+    if (_polling) return; // a previous poll is still running
+    _polling = true;
+    try {
+      await _readOffer();
+    } finally {
+      _polling = false;
+    }
+  }
+
+  Future<void> _readOffer() async {
     try {
       final messages = await api.fetch(
         token: accountToken,
@@ -86,7 +97,7 @@ class LiveViewer implements LiveSession {
         if (connection == null) {
           continue;
         }
-        if (message.type == 'offer') {
+        if (message.type == 'offer' && !_remoteSet) {
           final data = jsonDecode(message.payload) as Map<String, dynamic>;
           await connection.setRemoteDescription(
             RTCSessionDescription(data['sdp'] as String, data['type'] as String),

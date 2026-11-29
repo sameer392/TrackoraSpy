@@ -30,6 +30,7 @@ class DeviceStreamer implements LiveSession {
   Timer? _poll;
   int _lastId = 0;
   bool _remoteSet = false;
+  bool _polling = false;
   final List<RTCIceCandidate> _pending = [];
 
   @override
@@ -106,6 +107,16 @@ class DeviceStreamer implements LiveSession {
   /// Reads the viewer's answer and candidates. Errors are retried on the
   /// next tick.
   Future<void> _pullAnswers() async {
+    if (_polling) return; // a previous poll is still running
+    _polling = true;
+    try {
+      await _readAnswers();
+    } finally {
+      _polling = false;
+    }
+  }
+
+  Future<void> _readAnswers() async {
     try {
       final messages = await api.fetch(
         token: deviceToken,
@@ -118,7 +129,7 @@ class DeviceStreamer implements LiveSession {
         if (connection == null) {
           continue;
         }
-        if (message.type == 'answer') {
+        if (message.type == 'answer' && !_remoteSet) {
           final data = jsonDecode(message.payload) as Map<String, dynamic>;
           await connection.setRemoteDescription(
             RTCSessionDescription(data['sdp'] as String, data['type'] as String),
