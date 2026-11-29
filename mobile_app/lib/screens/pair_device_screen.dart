@@ -1,14 +1,20 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../models/api_exception.dart';
 import '../providers/auth_providers.dart';
+import '../providers/device_providers.dart';
 import '../providers/device_mode_providers.dart';
 import '../services/pairing_api.dart';
 
 /// Shows a one-time code. The monitored phone enters it to register itself.
 class PairDeviceScreen extends ConsumerStatefulWidget {
-  const PairDeviceScreen({super.key});
+  const PairDeviceScreen({super.key, this.pollInterval = const Duration(seconds: 3)});
+
+  /// How often to check whether the monitored phone has registered.
+  final Duration pollInterval;
 
   @override
   ConsumerState<PairDeviceScreen> createState() => _PairDeviceScreenState();
@@ -18,11 +24,40 @@ class _PairDeviceScreenState extends ConsumerState<PairDeviceScreen> {
   PairingCode? _code;
   bool _loading = false;
   String? _errorMessage;
+  Timer? _pollTimer;
+  Set<int> _deviceIdsBefore = {};
 
   @override
   void initState() {
     super.initState();
+    _deviceIdsBefore = _currentDeviceIds();
     _createCode();
+    _pollTimer = Timer.periodic(widget.pollInterval, (_) => _checkPaired());
+  }
+
+  Set<int> _currentDeviceIds() {
+    final devices = ref.read(devicesControllerProvider).asData?.value ?? const [];
+    return devices.map((device) => device.id).toSet();
+  }
+
+  /// When a device appears that was not there before, pairing is done:
+  /// return to the device list.
+  Future<void> _checkPaired() async {
+    await ref.read(devicesControllerProvider.notifier).refresh();
+    if (!mounted) {
+      return;
+    }
+    final paired = _currentDeviceIds().difference(_deviceIdsBefore);
+    if (paired.isNotEmpty) {
+      _pollTimer?.cancel();
+      Navigator.of(context).pop(true);
+    }
+  }
+
+  @override
+  void dispose() {
+    _pollTimer?.cancel();
+    super.dispose();
   }
 
   Future<void> _createCode() async {

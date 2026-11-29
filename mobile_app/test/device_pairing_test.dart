@@ -48,6 +48,7 @@ void main() {
   group('owner pairs a device', () {
     testWidgets('shows a one-time code for the owner to enter on the other phone',
         (tester) async {
+          addTearDown(() => tester.pumpWidget(const SizedBox()));
       final storage = FakeTokenStorage()..saved = 'account-token';
       await tester.pumpWidget(_app(storage: storage));
       await tester.pumpAndSettle();
@@ -61,6 +62,7 @@ void main() {
     });
 
     testWidgets('New code asks the server for another code', (tester) async {
+      addTearDown(() => tester.pumpWidget(const SizedBox()));
       final pairingApi = FakePairingApi(code: 'AB2K-9XQ4');
       final storage = FakeTokenStorage()..saved = 'account-token';
       await tester.pumpWidget(_app(storage: storage, pairingApi: pairingApi));
@@ -75,6 +77,7 @@ void main() {
     });
 
     testWidgets('a failed code request shows the error', (tester) async {
+      addTearDown(() => tester.pumpWidget(const SizedBox()));
       final pairingApi = FakePairingApi(
         error: const ApiException('Could not create a code. Check your connection and try again.'),
       );
@@ -92,6 +95,7 @@ void main() {
   group('monitored phone', () {
     testWidgets('registering with a code turns this phone into a monitored device',
         (tester) async {
+          addTearDown(() => tester.pumpWidget(const SizedBox()));
       final registration = FakeDeviceRegistrationApi();
       final storage = FakeTokenStorage();
       await tester.pumpWidget(_app(storage: storage, registrationApi: registration));
@@ -112,6 +116,7 @@ void main() {
 
     testWidgets('a rejected code shows the server message and stays on setup',
         (tester) async {
+          addTearDown(() => tester.pumpWidget(const SizedBox()));
       final registration = FakeDeviceRegistrationApi(
         registerError: const ApiException('The pairing code is invalid, has expired, or was already used.'),
       );
@@ -131,6 +136,7 @@ void main() {
 
     testWidgets('a saved device token opens the monitored screen at startup',
         (tester) async {
+          addTearDown(() => tester.pumpWidget(const SizedBox()));
       final registration = FakeDeviceRegistrationApi();
       final storage = FakeTokenStorage()..savedDeviceToken = 'device-token-1';
       await tester.pumpWidget(_app(storage: storage, registrationApi: registration));
@@ -143,6 +149,7 @@ void main() {
     });
 
     testWidgets('the monitored phone sends a heartbeat every minute', (tester) async {
+      addTearDown(() => tester.pumpWidget(const SizedBox()));
       final registration = FakeDeviceRegistrationApi();
       final storage = FakeTokenStorage()..savedDeviceToken = 'device-token-1';
       await tester.pumpWidget(_app(storage: storage, registrationApi: registration));
@@ -157,6 +164,7 @@ void main() {
     });
 
     testWidgets('a failed heartbeat is shown on the monitored screen', (tester) async {
+      addTearDown(() => tester.pumpWidget(const SizedBox()));
       final registration = FakeDeviceRegistrationApi(
         heartbeatError: const ApiException('This device is no longer registered.', unauthorized: true),
       );
@@ -169,6 +177,7 @@ void main() {
     });
 
     testWidgets('stopping monitored mode returns the phone to sign-in', (tester) async {
+      addTearDown(() => tester.pumpWidget(const SizedBox()));
       final storage = FakeTokenStorage()..savedDeviceToken = 'device-token-1';
       await tester.pumpWidget(_app(storage: storage));
       await tester.pumpAndSettle();

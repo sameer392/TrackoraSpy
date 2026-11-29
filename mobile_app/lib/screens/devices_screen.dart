@@ -69,9 +69,16 @@ class _DevicesScreenState extends ConsumerState<DevicesScreen> {
         key: const Key('pair-device'),
         icon: const Icon(Icons.link),
         label: const Text('Pair a device'),
-        onPressed: () => Navigator.of(context).push(
-          MaterialPageRoute(builder: (_) => const PairDeviceScreen()),
-        ),
+        onPressed: () async {
+          final paired = await Navigator.of(context).push<bool>(
+            MaterialPageRoute(builder: (_) => const PairDeviceScreen()),
+          );
+          if (paired == true && context.mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(content: Text('Device paired.')),
+            );
+          }
+        },
       ),
       body: RefreshIndicator(
         onRefresh: () => ref.read(devicesControllerProvider.notifier).refresh(),
