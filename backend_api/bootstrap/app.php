@@ -17,6 +17,10 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'account' => EnsureAccountToken::class,
         ]);
+
+        // This is an API: unauthenticated requests get a 401 JSON response,
+        // never a redirect to a web login page (which does not exist here).
+        $middleware->redirectGuestsTo(fn () => null);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(
