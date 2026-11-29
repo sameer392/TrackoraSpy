@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../models/api_exception.dart';
 import '../services/device_registration_api.dart';
 import '../services/pairing_api.dart';
+import '../services/push_service.dart';
 import 'auth_providers.dart';
 import 'monitor_providers.dart';
 
@@ -45,6 +46,7 @@ class DeviceModeController extends Notifier<DeviceModeState> {
     state = DeviceModeState(status: DeviceModeStatus.registered, token: token);
     // Keep checking in after the app was closed and reopened.
     await ref.read(monitorControlProvider).start();
+    await registerPushToken(deviceToken: token);
   }
 
   /// Registers this phone with a pairing code from the owner's app.
@@ -55,6 +57,7 @@ class DeviceModeController extends Notifier<DeviceModeState> {
           deviceName: deviceName,
         );
     await ref.read(tokenStorageProvider).saveDeviceToken(result.token);
+    await registerPushToken(deviceToken: result.token);
     await ref.read(monitorControlProvider).start();
     state = DeviceModeState(
       status: DeviceModeStatus.registered,
