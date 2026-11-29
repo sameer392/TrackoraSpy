@@ -32,6 +32,7 @@ class AuthState {
     required this.status,
     this.userName,
     this.userEmail,
+    this.userId,
     this.errorMessage,
   });
 
@@ -41,6 +42,7 @@ class AuthState {
   final AuthStatus status;
   final String? userName;
   final String? userEmail;
+  final int? userId;
   final String? errorMessage;
 }
 
@@ -72,6 +74,7 @@ class AuthController extends Notifier<AuthState> {
         status: AuthStatus.signedIn,
         userName: user.name,
         userEmail: user.email,
+        userId: user.id,
       );
     } on SessionExpiredException {
       await storage.deleteToken();
@@ -98,6 +101,7 @@ class AuthController extends Notifier<AuthState> {
         status: AuthStatus.signedIn,
         userName: result.userName,
         userEmail: result.userEmail,
+        userId: result.userId,
       );
     } on InvalidCredentialsException {
       state = const AuthState.signedOut(

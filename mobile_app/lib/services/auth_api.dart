@@ -21,6 +21,7 @@ class AuthApi {
       return AuthUser(
         name: map['name'] as String? ?? '',
         email: map['email'] as String? ?? '',
+        id: map['id'] as int?,
       );
     } on DioException catch (error) {
       if (error.response?.statusCode == 401) {
@@ -54,6 +55,7 @@ class AuthApi {
         token: token,
         userName: map['name'] as String? ?? email,
         userEmail: map['email'] as String? ?? email,
+        userId: map['id'] as int?,
       );
     } on DioException catch (error) {
       if (error.response?.statusCode == 401) {

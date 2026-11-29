@@ -4,6 +4,7 @@ class LoginResult {
     required this.token,
     required this.userName,
     this.userEmail = '',
+    this.userId,
   });
 
   /// Sanctum bearer token to send on authenticated requests.
@@ -14,14 +15,19 @@ class LoginResult {
 
   /// Email address of the signed-in user.
   final String userEmail;
+
+  /// Database id of the signed-in user.
+  final int? userId;
 }
 
 /// The signed-in user, as returned by GET /api/user.
 class AuthUser {
-  const AuthUser({required this.name, required this.email});
+  const AuthUser({required this.name, required this.email, this.id});
 
   final String name;
   final String email;
+
+  final int? id;
 }
 
 /// The backend rejected the email or password (HTTP 401).
