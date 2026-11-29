@@ -80,6 +80,17 @@ class FakeDeviceApi extends DeviceApi {
     }
     return List.of(devices);
   }
+
+  /// Set [revokeError] to make deletes fail.
+  Object? revokeError;
+
+  @override
+  Future<void> revokeDevice({required String token, required int id}) async {
+    if (revokeError != null) {
+      throw revokeError!;
+    }
+    devices.removeWhere((device) => device.id == id);
+  }
 }
 
 /// Returns a canned pairing code, or throws [error] when set.

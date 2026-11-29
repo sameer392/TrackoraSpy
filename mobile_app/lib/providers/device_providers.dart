@@ -8,7 +8,8 @@ final deviceApiProvider = Provider<DeviceApi>((ref) {
   return DeviceApi(ref.watch(dioProvider));
 });
 
-/// Loads the signed-in account's devices and supports pull-to-refresh.
+/// Loads the signed-in account's devices, supports pull-to-refresh, and
+/// deletes devices.
 class DevicesController extends AsyncNotifier<List<FamilyDevice>> {
   @override
   Future<List<FamilyDevice>> build() => _load();
@@ -32,6 +33,14 @@ class DevicesController extends AsyncNotifier<List<FamilyDevice>> {
   /// Reloads the list. Keeps the previous list visible while loading.
   Future<void> refresh() async {
     state = await AsyncValue.guard(_load);
+  }
+
+  /// Deletes a device, then reloads the list. Throws [DeviceApiException]
+  /// if the server refuses.
+  Future<void> delete(int id) async {
+    final token = await _requireToken();
+    await ref.read(deviceApiProvider).revokeDevice(token: token, id: id);
+    await refresh();
   }
 }
 

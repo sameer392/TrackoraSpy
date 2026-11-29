@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../models/family_device.dart';
 import '../providers/auth_providers.dart';
 import '../providers/device_providers.dart';
+import 'device_detail_screen.dart';
 import 'pair_device_screen.dart';
 import 'sessions_screen.dart';
 
@@ -89,6 +90,9 @@ class _DeviceTile extends StatelessWidget {
     final theme = Theme.of(context);
     return ListTile(
       key: Key('device-${device.id}'),
+      onTap: () => Navigator.of(context).push(
+        MaterialPageRoute(builder: (_) => DeviceDetailScreen(device: device)),
+      ),
       leading: const Icon(Icons.phone_android),
       title: Text(device.deviceName),
       subtitle: Text(

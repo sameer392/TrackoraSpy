@@ -35,4 +35,29 @@ class DeviceApi {
       );
     }
   }
+
+  /// Removes [id] from the account. The monitored phone stops being able to
+  /// check in and must be paired again to come back.
+  Future<void> revokeDevice({required String token, required int id}) async {
+    try {
+      await _dio.delete<Map<String, dynamic>>(
+        '/devices/$id',
+        options: Options(headers: {'Authorization': 'Bearer $token'}),
+      );
+    } on DioException catch (error) {
+      final status = error.response?.statusCode;
+      if (status == 401) {
+        throw const DeviceApiException(
+          'Your session has expired. Please sign in again.',
+          unauthorized: true,
+        );
+      }
+      if (status == 403 || status == 404) {
+        throw const DeviceApiException('That device could not be deleted.');
+      }
+      throw const DeviceApiException(
+        'Could not delete the device. Check your connection and try again.',
+      );
+    }
+  }
 }

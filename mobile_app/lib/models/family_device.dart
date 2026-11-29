@@ -1,3 +1,5 @@
+import 'api_exception.dart';
+
 /// A device enrolled under the signed-in account (GET /api/devices).
 class FamilyDevice {
   const FamilyDevice({
@@ -31,15 +33,9 @@ class FamilyDevice {
   final DateTime? lastSeenAt;
 }
 
-/// Thrown when the device list cannot be loaded.
-class DeviceApiException implements Exception {
-  const DeviceApiException(this.message, {this.unauthorized = false});
 
-  final String message;
-
-  /// True when the server rejected the token (HTTP 401).
-  final bool unauthorized;
-
-  @override
-  String toString() => message;
+/// Thrown when a device request fails. It is an [ApiException], so screens
+/// can handle it the same way as other API errors.
+class DeviceApiException extends ApiException {
+  const DeviceApiException(super.message, {super.unauthorized});
 }
