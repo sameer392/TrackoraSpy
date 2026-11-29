@@ -35,4 +35,10 @@ return [
         ],
     ],
 
+    'firebase' => [
+        // Path to the service account JSON. Keep it outside the project.
+        'credentials' => env('FIREBASE_CREDENTIALS'),
+        'project_id' => env('FIREBASE_PROJECT_ID', 'trackora-spy'),
+    ],
+
 ];

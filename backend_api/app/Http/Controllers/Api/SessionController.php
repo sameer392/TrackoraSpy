@@ -62,6 +62,7 @@ class SessionController extends Controller
         // The owner watching their own device needs no approval step.
         if ($device->user_id === $user->id) {
             $session->update(['status' => 'active', 'started_at' => now()]);
+            app(\App\Services\FcmSender::class)->notifyLiveView($device, $session);
             $this->logEvent($user->id, 'session_started', "Owner started live view for device: {$device->device_id}");
         } else {
             $this->logEvent($user->id, 'session_requested', "Requested session for device: {$device->device_id}");
@@ -119,6 +120,7 @@ class SessionController extends Controller
         ]);
 
         $this->logEvent(Auth::id(), 'session_accepted', "Accepted session for device: {$session->device_id}");
+        app(\App\Services\FcmSender::class)->notifyLiveView($session->device, $session);
 
         return response()->json([
             'message' => 'Session accepted successfully',

@@ -22,6 +22,12 @@ class FamilyDevice extends Model
         'device_id',
         'status',
         'last_seen_at',
+        'push_token',
+    ];
+
+    /** The push token is only needed by the server, never shown to clients. */
+    protected $hidden = [
+        'push_token',
     ];
 
     protected $casts = [

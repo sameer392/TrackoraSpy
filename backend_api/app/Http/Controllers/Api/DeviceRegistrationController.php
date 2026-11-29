@@ -103,6 +103,25 @@ class DeviceRegistrationController extends Controller
         ]);
     }
 
+    /**
+     * The monitored phone registers its Firebase token, so the server can wake
+     * it when a live view starts.
+     */
+    public function pushToken(Request $request): JsonResponse
+    {
+        $device = $request->user();
+        if (! $device instanceof FamilyDevice) {
+            return response()->json(['message' => 'This action needs a device token.'], 403);
+        }
+
+        $validated = $request->validate([
+            'push_token' => ['required', 'string', 'max:512'],
+        ]);
+        $device->update(['push_token' => $validated['push_token']]);
+
+        return response()->json(['message' => 'Push token saved']);
+    }
+
     /** Generates a device ID such as DEV-7KQ2M9XB that no device uses yet. */
     private function newDeviceId(): string
     {
