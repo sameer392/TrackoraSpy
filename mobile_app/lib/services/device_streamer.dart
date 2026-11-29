@@ -8,9 +8,11 @@ import 'package:permission_handler/permission_handler.dart';
 import 'live_session.dart';
 import 'signal_api.dart';
 
-/// Camera side of a live view, run on the monitored phone. It captures the
-/// camera, sends an offer through the server, and applies the viewer's
-/// answer and network candidates.
+/// Camera side of a live view, run on the monitored phone.
+///
+/// It sends an offer when it starts, and a fresh offer each time a viewer
+/// sends 'hello', so every viewer gets a clean connection. Answers and
+/// candidates are only applied when they belong to the current offer.
 class DeviceStreamer implements LiveSession {
   DeviceStreamer({
     required this.api,
@@ -28,10 +30,14 @@ class DeviceStreamer implements LiveSession {
   MediaStream? _stream;
   RTCPeerConnection? _connection;
   Timer? _poll;
-  int _lastId = 0;
-  bool _remoteSet = false;
   bool _polling = false;
-  final List<RTCIceCandidate> _pending = [];
+  int _lastId = 0;
+
+  /// Message id of the current offer. Answers and candidates must carry it.
+  int? _attempt;
+  bool _remoteSet = false;
+  final List<RTCIceCandidate> _pendingRemote = [];
+  final List<Map<String, dynamic>> _queuedLocal = [];
 
   @override
   ValueListenable<bool> get connected => _connected;
@@ -64,10 +70,28 @@ class DeviceStreamer implements LiveSession {
       'audio': false,
       'video': {'facingMode': 'environment'},
     });
+
+    // Ignore anything already on the session; only newer messages matter.
+    final existing = await api.fetch(token: deviceToken, sessionId: sessionId, after: 0);
+    for (final message in existing) {
+      _lastId = message.id > _lastId ? message.id : _lastId;
+    }
+
+    await _offer();
+    _poll = Timer.periodic(pollInterval, (_) => _pull());
+  }
+
+  /// Starts a new connection and offers it to the viewer.
+  Future<void> _offer() async {
+    await _connection?.close();
+    _attempt = null;
+    _remoteSet = false;
+    _pendingRemote.clear();
+    _queuedLocal.clear();
+
     final connection = await createPeerConnection(rtcConfiguration);
     _connection = connection;
-
-    for (final track in _stream!.getVideoTracks()) {
+    for (final track in _stream?.getVideoTracks() ?? const <MediaStreamTrack>[]) {
       await connection.addTrack(track, _stream!);
     }
 
@@ -75,18 +99,17 @@ class DeviceStreamer implements LiveSession {
       if (candidate.candidate == null) {
         return;
       }
-      api
-          .send(
-            token: deviceToken,
-            sessionId: sessionId,
-            type: 'candidate',
-            payload: jsonEncode({
-              'candidate': candidate.candidate,
-              'sdpMid': candidate.sdpMid,
-              'sdpMLineIndex': candidate.sdpMLineIndex,
-            }),
-          )
-          .catchError((_) {});
+      final message = {
+        'candidate': candidate.candidate,
+        'sdpMid': candidate.sdpMid,
+        'sdpMLineIndex': candidate.sdpMLineIndex,
+      };
+      final attempt = _attempt;
+      if (attempt == null) {
+        _queuedLocal.add(message);
+      } else {
+        _sendCandidate(message, attempt);
+      }
     };
     connection.onConnectionState = (state) {
       _connected.value = state == RTCPeerConnectionState.RTCPeerConnectionStateConnected;
@@ -94,29 +117,36 @@ class DeviceStreamer implements LiveSession {
 
     final offer = await connection.createOffer({});
     await connection.setLocalDescription(offer);
-    await api.send(
+    final id = await api.send(
       token: deviceToken,
       sessionId: sessionId,
       type: 'offer',
       payload: jsonEncode({'sdp': offer.sdp, 'type': offer.type}),
     );
-
-    _poll = Timer.periodic(pollInterval, (_) => _pullAnswers());
-  }
-
-  /// Reads the viewer's answer and candidates. Errors are retried on the
-  /// next tick.
-  Future<void> _pullAnswers() async {
-    if (_polling) return; // a previous poll is still running
-    _polling = true;
-    try {
-      await _readAnswers();
-    } finally {
-      _polling = false;
+    _attempt = id;
+    for (final message in List.of(_queuedLocal)) {
+      _sendCandidate(message, id);
     }
+    _queuedLocal.clear();
   }
 
-  Future<void> _readAnswers() async {
+  void _sendCandidate(Map<String, dynamic> candidate, int attempt) {
+    api
+        .send(
+          token: deviceToken,
+          sessionId: sessionId,
+          type: 'candidate',
+          payload: jsonEncode({...candidate, 'attempt': attempt}),
+        )
+        .catchError((_) => 0);
+  }
+
+  /// Reads new viewer messages. Errors are retried on the next tick.
+  Future<void> _pull() async {
+    if (_polling) {
+      return; // the previous read is still running
+    }
+    _polling = true;
     try {
       final messages = await api.fetch(
         token: deviceToken,
@@ -125,36 +155,58 @@ class DeviceStreamer implements LiveSession {
       );
       for (final message in messages) {
         _lastId = message.id > _lastId ? message.id : _lastId;
-        final connection = _connection;
-        if (connection == null) {
-          continue;
-        }
-        if (message.type == 'answer' && !_remoteSet) {
-          final data = jsonDecode(message.payload) as Map<String, dynamic>;
-          await connection.setRemoteDescription(
-            RTCSessionDescription(data['sdp'] as String, data['type'] as String),
-          );
-          _remoteSet = true;
-          for (final candidate in _pending) {
-            await connection.addCandidate(candidate);
-          }
-          _pending.clear();
+        if (message.type == 'hello') {
+          await _offer();
+        } else if (message.type == 'answer') {
+          await _applyAnswer(message);
         } else if (message.type == 'candidate') {
-          final data = jsonDecode(message.payload) as Map<String, dynamic>;
-          final candidate = RTCIceCandidate(
-            data['candidate'] as String?,
-            data['sdpMid'] as String?,
-            data['sdpMLineIndex'] as int?,
-          );
-          if (_remoteSet) {
-            await connection.addCandidate(candidate);
-          } else {
-            _pending.add(candidate);
-          }
+          await _applyCandidate(message);
         }
       }
     } catch (_) {
       // Try again on the next tick.
+    } finally {
+      _polling = false;
+    }
+  }
+
+  Future<void> _applyAnswer(SignalMessage message) async {
+    final data = jsonDecode(message.payload) as Map<String, dynamic>;
+    if (data['attempt'] != _attempt || _remoteSet) {
+      return; // an answer for an older offer
+    }
+    final connection = _connection;
+    if (connection == null) {
+      return;
+    }
+    await connection.setRemoteDescription(
+      RTCSessionDescription(data['sdp'] as String, data['type'] as String),
+    );
+    _remoteSet = true;
+    for (final candidate in _pendingRemote) {
+      await connection.addCandidate(candidate);
+    }
+    _pendingRemote.clear();
+  }
+
+  Future<void> _applyCandidate(SignalMessage message) async {
+    final data = jsonDecode(message.payload) as Map<String, dynamic>;
+    if (data['attempt'] != _attempt) {
+      return; // a candidate for an older offer
+    }
+    final candidate = RTCIceCandidate(
+      data['candidate'] as String?,
+      data['sdpMid'] as String?,
+      data['sdpMLineIndex'] as int?,
+    );
+    final connection = _connection;
+    if (connection == null) {
+      return;
+    }
+    if (_remoteSet) {
+      await connection.addCandidate(candidate);
+    } else {
+      _pendingRemote.add(candidate);
     }
   }
 

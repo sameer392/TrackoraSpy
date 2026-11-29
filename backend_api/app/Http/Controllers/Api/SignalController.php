@@ -35,7 +35,7 @@ class SignalController extends Controller
     public function store(Request $request, CameraSession $session): JsonResponse
     {
         $validated = $request->validate([
-            'type' => ['required', 'in:offer,answer,candidate'],
+            'type' => ['required', 'in:offer,answer,candidate,hello'],
             'payload' => ['required', 'string', 'max:20000'],
         ]);
 

@@ -170,13 +170,14 @@ class FakeSignalApi extends SignalApi {
   }
 
   @override
-  Future<void> send({
+  Future<int> send({
     required String token,
     required int sessionId,
     required String type,
     required String payload,
   }) async {
     sent.add('$sessionId:$type');
+    return sent.length;
   }
 
   @override

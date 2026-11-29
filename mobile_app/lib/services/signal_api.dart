@@ -47,21 +47,23 @@ class SignalApi {
         .toList(growable: false);
   }
 
-  /// Sends one message for [sessionId]. [token] is the device token or the
-  /// viewer's account token.
-  Future<void> send({
+  /// Sends one message and returns its id on the server. The id is used to
+  /// tie answers and candidates to the offer they belong to.
+  Future<int> send({
     required String token,
     required int sessionId,
     required String type,
     required String payload,
   }) async {
-    await _send(
+    final body = await _send(
       () => _dio.post<Map<String, dynamic>>(
         '/sessions/$sessionId/signals',
         data: {'type': type, 'payload': payload},
         options: _auth(token),
       ),
     );
+    final data = body['data'];
+    return data is Map<String, dynamic> ? (data['id'] as int? ?? 0) : 0;
   }
 
   /// Messages sent by the other side after message id [after].
