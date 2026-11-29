@@ -29,9 +29,7 @@ Fixed in the latest round:
 - Test harness: loads the project's migrations and routes, registers the Sanctum provider, sets an app key, and fixes a few test bugs.
 
 Open items:
-1. **Duplicate auth controller.** `app/Http/Controllers/AuthController.php` duplicates `app/Http/Controllers/Api/AuthController.php` and is not routed. Confirm nothing uses it, then delete it.
-2. **Empty migration.** `database/migrations/2026_10_22_103830_php_artisan_migrate--seed.php` does nothing. Delete it.
-3. **Cancel is a hard delete.** `DELETE /api/sessions/{id}` removes the row, so cancelled requests leave no record. The status enum has no `cancelled` value.
+1. **Cancel is a hard delete.** `DELETE /api/sessions/{id}` removes the row, so cancelled requests leave no record. The status enum has no `cancelled` value.
 4. **Revoked devices are hard-deleted.** Requests for a revoked device fail only because the row is gone.
 5. **Dependency advisories.** `composer audit` reported 14 advisories across 6 packages after the Testbench install. Not yet reviewed.
 6. **Database name.** The local `.env` uses the MySQL database `mspy`. Rename it on your server if you want the new name everywhere.

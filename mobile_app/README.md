@@ -1,16 +1,21 @@
-# mobile_app
+# TrackoraSpy Mobile App
 
-A new Flutter project.
+Flutter app for TrackoraSpy. Currently a scaffold that shows a welcome screen. Screens for login, devices, and camera sessions are not built yet.
 
-## Getting Started
+## Quick start
 
-This project is a starting point for a Flutter application.
+```bash
+flutter pub get
+flutter run
+```
 
-A few resources to get you started if this is your first Flutter project:
+Check and test:
 
-- [Lab: Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Cookbook: Useful Flutter samples](https://docs.flutter.dev/cookbook)
+```bash
+flutter analyze
+flutter test
+```
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+## Documentation
+
+Toolchain versions, the project layout, package notes, and the pre-release checklist are in [docs/mobile-app.md](../docs/mobile-app.md). The overall project status is in [docs/PROJECT_STATUS.md](../docs/PROJECT_STATUS.md).
