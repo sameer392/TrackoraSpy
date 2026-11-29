@@ -25,10 +25,22 @@ class DevicesScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final devices = ref.watch(devicesControllerProvider);
+    final email = ref.watch(authControllerProvider.select((s) => s.userEmail));
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('My devices'),
+        title: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text('My devices'),
+            if (email != null && email.isNotEmpty)
+              Text(
+                email,
+                key: const Key('signed-in-email'),
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+          ],
+        ),
         actions: [
           IconButton(
             key: const Key('open-sessions'),

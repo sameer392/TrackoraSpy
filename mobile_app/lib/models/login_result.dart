@@ -1,12 +1,27 @@
 /// Result of a successful login against POST /api/login.
 class LoginResult {
-  const LoginResult({required this.token, required this.userName});
+  const LoginResult({
+    required this.token,
+    required this.userName,
+    this.userEmail = '',
+  });
 
   /// Sanctum bearer token to send on authenticated requests.
   final String token;
 
   /// Display name of the signed-in user.
   final String userName;
+
+  /// Email address of the signed-in user.
+  final String userEmail;
+}
+
+/// The signed-in user, as returned by GET /api/user.
+class AuthUser {
+  const AuthUser({required this.name, required this.email});
+
+  final String name;
+  final String email;
 }
 
 /// The backend rejected the email or password (HTTP 401).

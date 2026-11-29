@@ -13,19 +13,21 @@ import 'support/fakes.dart';
 
 /// Answers the startup session check with a name, or throws [error].
 class RestoreFakeAuthApi extends AuthApi {
-  RestoreFakeAuthApi({this.name = 'Asha', this.error}) : super(Dio());
+  RestoreFakeAuthApi({this.name = 'Asha', this.email = 'asha@example.com', this.error}) : super(Dio());
+
+  final String email;
 
   final String name;
   final Object? error;
   int userChecks = 0;
 
   @override
-  Future<String> currentUserName({required String token}) async {
+  Future<AuthUser> currentUser({required String token}) async {
     userChecks++;
     if (error != null) {
       throw error!;
     }
-    return name;
+    return AuthUser(name: name, email: email);
   }
 
   @override
@@ -55,6 +57,7 @@ void main() {
 
     expect(api.userChecks, 1);
     expect(find.text('My devices'), findsOneWidget);
+    expect(find.text('asha@example.com'), findsOneWidget);
     expect(find.text('Sign in'), findsNothing);
     expect(storage.saved, 'tok-123');
   });

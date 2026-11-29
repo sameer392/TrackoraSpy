@@ -60,7 +60,7 @@ void main() {
       (tester) async {
     final storage = FakeTokenStorage();
     await tester.pumpWidget(_app(
-      api: FakeAuthApi(result: const LoginResult(token: 'tok-123', userName: 'Asha')),
+      api: FakeAuthApi(result: const LoginResult(token: 'tok-123', userName: 'Asha', userEmail: 'asha@example.com')),
       storage: storage,
     ));
 
@@ -68,6 +68,7 @@ void main() {
 
     expect(storage.saved, 'tok-123');
     expect(find.text('My devices'), findsOneWidget);
+    expect(find.text('asha@example.com'), findsOneWidget);
   });
 
   testWidgets('wrong credentials show an error and keep the login screen',
