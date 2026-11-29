@@ -152,6 +152,13 @@ class FakeDeviceRegistrationApi extends DeviceRegistrationApi {
       throw heartbeatError!;
     }
   }
+
+  final List<String> unregisteredTokens = [];
+
+  @override
+  Future<void> unregister({required String token}) async {
+    unregisteredTokens.add(token);
+  }
 }
 
 /// Signaling API with a settable list of active sessions. Sent messages are

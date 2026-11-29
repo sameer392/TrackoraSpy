@@ -49,6 +49,7 @@ class _DeviceDetailScreenState extends ConsumerState<DeviceDetailScreen> {
   Future<void> _refresh() async {
     if (mounted) {
       await ref.read(sessionsControllerProvider.notifier).refresh();
+      await ref.read(devicesControllerProvider.notifier).refresh();
     }
   }
 
@@ -120,6 +121,11 @@ class _DeviceDetailScreenState extends ConsumerState<DeviceDetailScreen> {
     final device = widget.device;
     final lastSeen = device.lastSeenAt;
     final view = ref.watch(sessionsControllerProvider).asData?.value;
+    // Use the newest copy of this device so the status stays current.
+    final current = ref.watch(devicesControllerProvider).asData?.value
+            .where((d) => d.id == device.id)
+            .firstOrNull ??
+        device;
 
     return Scaffold(
       appBar: AppBar(title: Text(device.deviceName)),
@@ -131,7 +137,7 @@ class _DeviceDetailScreenState extends ConsumerState<DeviceDetailScreen> {
           ),
           const SizedBox(height: 24),
           _DetailRow(label: 'Device ID', value: device.deviceId),
-          _DetailRow(label: 'Status', value: device.status),
+          _DetailRow(label: 'Status', value: current.presenceLabel),
           _DetailRow(
             label: 'Last seen',
             value: lastSeen == null ? 'Never' : _formatLastSeen(lastSeen),

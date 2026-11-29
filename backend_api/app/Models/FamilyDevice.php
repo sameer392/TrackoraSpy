@@ -13,6 +13,9 @@ class FamilyDevice extends Model
 {
     use HasApiTokens, HasFactory;
 
+    /** Computed by the server, so clients never need to compare clocks. */
+    protected $appends = ['online'];
+
     protected $fillable = [
         'user_id',
         'device_name',
@@ -40,5 +43,16 @@ class FamilyDevice extends Model
     public function cameraSessions(): HasMany
     {
         return $this->hasMany(CameraSession::class, 'device_id');
+    }
+
+    /**
+     * A monitored phone checks in about once a minute. Without a check-in for
+     * two minutes, it counts as offline. Stopped devices are never online.
+     */
+    public function getOnlineAttribute(): bool
+    {
+        return $this->status !== 'inactive'
+            && $this->last_seen_at !== null
+            && $this->last_seen_at->gt(now()->subMinutes(2));
     }
 }

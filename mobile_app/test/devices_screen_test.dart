@@ -39,6 +39,7 @@ Widget _screen({required DeviceApi deviceApi, FakeTokenStorage? storage}) {
 
 void main() {
   testWidgets('shows each enrolled device with its name and status', (tester) async {
+    addTearDown(() => tester.pumpWidget(const SizedBox()));
     await tester.pumpWidget(_screen(
       deviceApi: FakeDeviceApi(devices: [_phone, _tablet]),
     ));
@@ -48,12 +49,12 @@ void main() {
     expect(find.byKey(const Key('device-2')), findsOneWidget);
     expect(find.text('Asha Phone'), findsOneWidget);
     expect(find.text('Kids Tablet'), findsOneWidget);
-    expect(find.text('active'), findsOneWidget);
-    expect(find.text('pending'), findsOneWidget);
+    expect(find.text('Offline'), findsNWidgets(2));
     expect(find.textContaining('never seen'), findsOneWidget);
   });
 
   testWidgets('shows an empty state when the account has no devices', (tester) async {
+    addTearDown(() => tester.pumpWidget(const SizedBox()));
     await tester.pumpWidget(_screen(deviceApi: FakeDeviceApi()));
     await tester.pumpAndSettle();
 
@@ -61,6 +62,7 @@ void main() {
   });
 
   testWidgets('shows the error and a retry button when loading fails', (tester) async {
+    addTearDown(() => tester.pumpWidget(const SizedBox()));
     await tester.pumpWidget(_screen(
       deviceApi: FakeDeviceApi(
         error: const DeviceApiException(
@@ -75,6 +77,7 @@ void main() {
   });
 
   testWidgets('asks the user to sign in again when there is no saved token', (tester) async {
+    addTearDown(() => tester.pumpWidget(const SizedBox()));
     await tester.pumpWidget(_screen(
       deviceApi: FakeDeviceApi(devices: [_phone]),
       storage: FakeTokenStorage(),

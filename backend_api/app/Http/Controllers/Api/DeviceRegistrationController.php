@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\AuditEvent;
+use App\Models\CameraSession;
 use App\Models\FamilyDevice;
 use App\Models\PairingCode;
 use App\Support\Codes;
@@ -110,5 +111,36 @@ class DeviceRegistrationController extends Controller
         } while (FamilyDevice::where('device_id', $id)->exists());
 
         return $id;
+    }
+
+    /**
+     * Called by the monitored phone when its owner stops monitoring it. The
+     * device is marked inactive and its token is revoked, so the owner sees
+     * it as inactive and it can no longer check in.
+     */
+    public function unregister(Request $request): JsonResponse
+    {
+        $device = $request->user();
+        if (! $device instanceof FamilyDevice) {
+            return response()->json(['message' => 'This action needs a device token.'], 403);
+        }
+
+        $device->update(['status' => 'inactive']);
+
+        // Stopping monitoring ends any live view that was running or waiting.
+        CameraSession::where('device_id', $device->id)
+            ->whereIn('status', ['requested', 'active'])
+            ->update(['status' => 'ended', 'ended_at' => now()]);
+        $device->tokens()->delete();
+
+        AuditEvent::create([
+            'user_id' => $device->user_id,
+            'action' => 'device_unregistered',
+            'description' => "Device stopped monitoring: {$device->device_id}",
+            'ip_address' => $request->ip(),
+            'user_agent' => $request->userAgent(),
+        ]);
+
+        return response()->json(['message' => 'Device unregistered']);
     }
 }

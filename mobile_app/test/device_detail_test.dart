@@ -88,6 +88,7 @@ Future<void> _close(WidgetTester tester) => tester.pumpWidget(const SizedBox());
 
 void main() {
   testWidgets('tapping a device opens its details', (tester) async {
+    addTearDown(() => tester.pumpWidget(const SizedBox()));
     await tester.pumpWidget(_screen(deviceApi: FakeDeviceApi(devices: [_phone, _tablet])));
     await tester.pumpAndSettle();
 
@@ -96,13 +97,14 @@ void main() {
 
     expect(find.text('Kids Tablet'), findsWidgets);
     expect(find.text('DEV-002'), findsOneWidget);
-    expect(find.text('pending'), findsOneWidget);
+    expect(find.text('Offline'), findsOneWidget);
     expect(find.byKey(const Key('delete-device')), findsOneWidget);
     await _close(tester);
   });
 
   testWidgets('Request live view sends a request for this device without typing an ID',
       (tester) async {
+        addTearDown(() => tester.pumpWidget(const SizedBox()));
     final sessionApi = RecordingSessionApi();
     await tester.pumpWidget(_screen(
       deviceApi: FakeDeviceApi(devices: [_phone]),
@@ -122,6 +124,7 @@ void main() {
 
   testWidgets('a pending request for this device shows Approve and Deny, and no request button',
       (tester) async {
+        addTearDown(() => tester.pumpWidget(const SizedBox()));
     final sessionApi = RecordingSessionApi(sessions: [
       const CameraSession(id: 7, deviceId: 1, requestedByUserId: 9, status: 'requested'),
     ]);
@@ -144,6 +147,7 @@ void main() {
   });
 
   testWidgets('cancelling the confirmation keeps the device', (tester) async {
+    addTearDown(() => tester.pumpWidget(const SizedBox()));
     final api = FakeDeviceApi(devices: [_phone]);
     await tester.pumpWidget(_screen(deviceApi: api));
     await tester.pumpAndSettle();
@@ -162,6 +166,7 @@ void main() {
 
   testWidgets('confirming delete removes the device and returns to the list',
       (tester) async {
+        addTearDown(() => tester.pumpWidget(const SizedBox()));
     final api = FakeDeviceApi(devices: [_phone, _tablet]);
     await tester.pumpWidget(_screen(deviceApi: api));
     await tester.pumpAndSettle();
@@ -181,6 +186,7 @@ void main() {
   });
 
   testWidgets('a refused delete shows the message and keeps the device', (tester) async {
+    addTearDown(() => tester.pumpWidget(const SizedBox()));
     final api = FakeDeviceApi(devices: [_phone])
       ..revokeError = const DeviceApiException('That device could not be deleted.');
     await tester.pumpWidget(_screen(deviceApi: api));

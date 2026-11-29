@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -7,12 +9,37 @@ import '../providers/device_providers.dart';
 import 'device_detail_screen.dart';
 import 'pair_device_screen.dart';
 
-/// Lists the devices paired with the signed-in account.
-class DevicesScreen extends ConsumerWidget {
-  const DevicesScreen({super.key});
+/// Lists the devices paired with the signed-in account. The list reloads
+/// every few seconds so online and offline status stays current.
+class DevicesScreen extends ConsumerStatefulWidget {
+  const DevicesScreen({super.key, this.refreshInterval = const Duration(seconds: 5)});
+
+  final Duration refreshInterval;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<DevicesScreen> createState() => _DevicesScreenState();
+}
+
+class _DevicesScreenState extends ConsumerState<DevicesScreen> {
+  Timer? _timer;
+
+  @override
+  void initState() {
+    super.initState();
+    _timer = Timer.periodic(
+      widget.refreshInterval,
+      (_) => ref.read(devicesControllerProvider.notifier).refresh(),
+    );
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final devices = ref.watch(devicesControllerProvider);
     final email = ref.watch(authControllerProvider.select((s) => s.userEmail));
 
@@ -92,9 +119,9 @@ class _DeviceTile extends StatelessWidget {
             : 'ID ${device.deviceId} · last seen ${_formatLastSeen(device.lastSeenAt!)}',
       ),
       trailing: Text(
-        device.status,
+        device.presenceLabel,
         style: theme.textTheme.labelMedium?.copyWith(
-          color: device.status == 'active'
+          color: device.online
               ? theme.colorScheme.primary
               : theme.colorScheme.outline,
         ),

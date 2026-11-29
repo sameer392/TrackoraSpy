@@ -18,6 +18,7 @@ Route::post('/devices/register', [DeviceRegistrationController::class, 'register
 Route::middleware('auth:sanctum')->group(function () {
     // Monitored device: report that it is online.
     Route::post('/devices/heartbeat', [DeviceRegistrationController::class, 'heartbeat']);
+    Route::post('/devices/unregister', [DeviceRegistrationController::class, 'unregister']);
     Route::get('/devices/active-sessions', [SignalController::class, 'activeForDevice']);
 
     // Live-view signaling: the device or the viewer who requested the session.

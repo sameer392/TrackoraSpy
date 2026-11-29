@@ -51,6 +51,18 @@ class DeviceRegistrationApi {
     }
   }
 
+  /// Tells the server this phone is no longer monitored. Its token stops working.
+  Future<void> unregister({required String token}) async {
+    try {
+      await _dio.post<Map<String, dynamic>>(
+        '/devices/unregister',
+        options: Options(headers: {'Authorization': 'Bearer $token'}),
+      );
+    } on DioException catch (error) {
+      throw _toException(error);
+    }
+  }
+
   /// Tells the owner's app this device is still online.
   Future<void> heartbeat({required String token}) async {
     try {

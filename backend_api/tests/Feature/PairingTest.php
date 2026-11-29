@@ -133,4 +133,62 @@ class PairingTest extends TestCase
 
         $this->withToken($token)->postJson('/api/devices/heartbeat')->assertStatus(403);
     }
+
+    #[\PHPUnit\Framework\Attributes\Test]
+    public function unregister_marks_the_device_inactive_and_revokes_its_token(): void
+    {
+        $owner = UserFactory::new()->create();
+        $code = $this->createPairingCode($owner);
+        $deviceToken = $this->postJson('/api/devices/register', [
+            'pairing_code' => $code,
+            'device_name' => 'Kids Tablet',
+        ])->json('token');
+
+        $this->app['auth']->forgetGuards();
+        $this->withToken($deviceToken)->postJson('/api/devices/unregister')->assertStatus(200);
+
+        $this->assertSame('inactive', FamilyDevice::first()->status);
+        $this->app['auth']->forgetGuards();
+        $this->withToken($deviceToken)->postJson('/api/devices/heartbeat')->assertStatus(401);
+    }
+
+    #[\PHPUnit\Framework\Attributes\Test]
+    public function device_reports_online_from_its_last_check_in(): void
+    {
+        $owner = UserFactory::new()->create();
+        $code = $this->createPairingCode($owner);
+        $deviceToken = $this->postJson('/api/devices/register', [
+            'pairing_code' => $code,
+            'device_name' => 'Kids Tablet',
+        ])->json('token');
+        $ownerToken = $owner->createToken('test')->plainTextToken;
+
+        $this->app['auth']->forgetGuards();
+        $this->withToken($ownerToken)->getJson('/api/devices')->assertJsonPath('data.0.online', true);
+
+        FamilyDevice::query()->update(['last_seen_at' => now()->subMinutes(5)]);
+        $this->app['auth']->forgetGuards();
+        $this->withToken($ownerToken)->getJson('/api/devices')->assertJsonPath('data.0.online', false);
+    }
+
+    #[\PHPUnit\Framework\Attributes\Test]
+    public function unregister_ends_open_live_view_sessions(): void
+    {
+        $owner = UserFactory::new()->create();
+        $code = $this->createPairingCode($owner);
+        $deviceToken = $this->postJson('/api/devices/register', [
+            'pairing_code' => $code,
+            'device_name' => 'Kids Tablet',
+        ])->json('token');
+        $device = FamilyDevice::first();
+        $session = \Database\Factories\CameraSessionFactory::new()->active()->create([
+            'device_id' => $device->id,
+            'requested_by_user_id' => $owner->id,
+        ]);
+
+        $this->app['auth']->forgetGuards();
+        $this->withToken($deviceToken)->postJson('/api/devices/unregister')->assertStatus(200);
+
+        $this->assertSame('ended', $session->fresh()->status);
+    }
 }

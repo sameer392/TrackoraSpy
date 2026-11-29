@@ -8,6 +8,7 @@ class FamilyDevice {
     required this.deviceId,
     required this.status,
     this.lastSeenAt,
+    this.online = false,
   });
 
   factory FamilyDevice.fromJson(Map<String, dynamic> json) {
@@ -18,6 +19,7 @@ class FamilyDevice {
       deviceId: json['device_id'] as String,
       status: json['status'] as String? ?? 'unknown',
       lastSeenAt: lastSeen is String ? DateTime.tryParse(lastSeen) : null,
+      online: json['online'] as bool? ?? false,
     );
   }
 
@@ -31,8 +33,19 @@ class FamilyDevice {
   final String status;
 
   final DateTime? lastSeenAt;
-}
 
+  /// Decided by the server: checked in within the last two minutes and not
+  /// stopped. The app does not compare clocks itself.
+  final bool online;
+
+  /// What the owner sees: Inactive, Online, or Offline.
+  String get presenceLabel {
+    if (status == 'inactive') {
+      return 'Inactive';
+    }
+    return online ? 'Online' : 'Offline';
+  }
+}
 
 /// Thrown when a device request fails. It is an [ApiException], so screens
 /// can handle it the same way as other API errors.

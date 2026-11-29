@@ -59,6 +59,14 @@ class DeviceModeController extends Notifier<DeviceModeState> {
 
   /// Stops this phone acting as a monitored device.
   Future<void> forget() async {
+    final token = state.token;
+    if (token != null) {
+      try {
+        await ref.read(deviceRegistrationApiProvider).unregister(token: token);
+      } on ApiException {
+        // Still stop locally; the owner will see the phone as offline.
+      }
+    }
     await ref.read(tokenStorageProvider).deleteDeviceToken();
     state = const DeviceModeState(status: DeviceModeStatus.notRegistered);
   }
