@@ -42,18 +42,45 @@ class FakeTokenStorage extends TokenStorage {
   }
 }
 
-/// Returns a canned device list, or throws [error] when set.
+/// In-memory device API. Enrolled devices are added to [devices]. Set
+/// [error] to fail loads, or [enrollError] to fail enrolls.
 class FakeDeviceApi extends DeviceApi {
-  FakeDeviceApi({this.devices = const [], this.error}) : super(Dio());
+  FakeDeviceApi({
+    List<FamilyDevice> devices = const [],
+    this.error,
+    this.enrollError,
+  })  : devices = List.of(devices),
+        super(Dio());
 
   final List<FamilyDevice> devices;
   final Object? error;
+  final Object? enrollError;
 
   @override
   Future<List<FamilyDevice>> listDevices({required String token}) async {
     if (error != null) {
       throw error!;
     }
-    return devices;
+    return List.of(devices);
+  }
+
+  @override
+  Future<FamilyDevice> enrollDevice({
+    required String token,
+    required String deviceName,
+    required String deviceId,
+    required String status,
+  }) async {
+    if (enrollError != null) {
+      throw enrollError!;
+    }
+    final device = FamilyDevice(
+      id: devices.length + 1,
+      deviceName: deviceName,
+      deviceId: deviceId,
+      status: status,
+    );
+    devices.add(device);
+    return device;
   }
 }
