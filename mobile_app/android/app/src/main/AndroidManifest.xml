@@ -1,5 +1,10 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-permission android:name="android.permission.INTERNET"/>
+    <!-- Monitored phones share their camera during a live-view session. -->
+    <uses-permission android:name="android.permission.CAMERA"/>
+    <!-- WebRTC reads network state to choose connection paths; without this it aborts. -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
+    <uses-feature android:name="android.hardware.camera" android:required="false"/>
     <application
         android:label="TrackoraSpy"
         android:name="${applicationName}"
