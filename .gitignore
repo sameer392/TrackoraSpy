@@ -1,0 +1,15 @@
+# OS and editor files
+Thumbs.db
+.DS_Store
+desktop.ini
+.vs/
+.idea/
+*.swp
+
+# Secrets and local environment (also ignored in each subproject)
+.env
+.env.*
+!.env.example
+
+# Temporary scratch output
+_temp_work/

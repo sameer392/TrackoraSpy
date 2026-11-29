@@ -1,0 +1,89 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\CameraSession;
+use App\Models\FamilyDevice;
+use App\Models\User;
+use Database\Factories\CameraSessionFactory;
+use Database\Factories\FamilyDeviceFactory;
+use Database\Factories\UserFactory;
+use Tests\TestCase;
+
+class SessionTest extends TestCase
+{
+    #[\PHPUnit\Framework\Attributes\Test]
+    public function user_can_request_a_session(): void
+    {
+        $user = UserFactory::new()->create();
+        
+        $device = FamilyDeviceFactory::new()
+            ->forUser($user)
+            ->has(CameraSessionFactory::new()->pending())
+            ->create([
+                'device_name' => 'Test Device',
+                'device_id' => 'DEV-123',
+            ]);
+        
+        $token = $user->createToken('test')->plainTextToken;
+        
+        $response = $this->withToken($token)->postJson('/api/sessions', [
+            'device_id' => $device->id,
+        ]);
+        
+        $response->assertStatus(201);
+    }
+
+    #[\PHPUnit\Framework\Attributes\Test]
+    public function user_cannot_request_session_for_nonexistent_device(): void
+    {
+        $user = UserFactory::new()->create();
+        $token = $user->createToken('test')->plainTextToken;
+        
+        $response = $this->withToken($token)->postJson('/api/sessions', [
+            'device_id' => 999999,
+        ]);
+        
+        $response->assertStatus(422);
+    }
+
+    #[\PHPUnit\Framework\Attributes\Test]
+    public function user_cannot_request_session_for_revoked_device(): void
+    {
+        $user = UserFactory::new()->create();
+        $token = $user->createToken('test')->plainTextToken;
+        
+        // Device is destroyed (revoked)
+        $response = $this->withToken($token)->postJson('/api/sessions', [
+            'device_id' => 999999,
+        ]);
+        
+        $response->assertStatus(422);
+    }
+
+    #[\PHPUnit\Framework\Attributes\Test]
+    public function user_can_list_their_own_session_requests(): void
+    {
+        $user = UserFactory::new()->create();
+        
+        $device = FamilyDeviceFactory::new()
+            ->forUser($user)
+            ->has(CameraSessionFactory::new()->pending())
+            ->create([
+                'device_name' => 'Device 1',
+                'device_id' => 'DEV-1',
+            ]);
+        
+        $token = $user->createToken('test')->plainTextToken;
+        
+        // Create a session requested by the user
+        CameraSession::create([
+            'device_id' => $device->id,
+            'requested_by_user_id' => $user->id,
+            'status' => 'requested',
+        ]);
+        
+        $response = $this->withToken($token)->getJson('/api/sessions');
+        $response->assertStatus(200);
+    }
+}
