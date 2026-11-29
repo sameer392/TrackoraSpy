@@ -2,7 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'providers/auth_providers.dart';
-import 'screens/home_screen.dart';
+import 'screens/devices_screen.dart';
 import 'screens/login_screen.dart';
 
 void main() {
@@ -37,7 +37,7 @@ class _AuthGate extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final status = ref.watch(authControllerProvider.select((s) => s.status));
     return status == AuthStatus.signedIn
-        ? const HomeScreen()
+        ? const DevicesScreen()
         : const LoginScreen();
   }
 }

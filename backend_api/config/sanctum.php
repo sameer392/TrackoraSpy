@@ -31,14 +31,7 @@ return [
     |
     */
 
-    'guard' => [
-        'api' => [
-            'provider' => env('SANCTUM_GUARD_PROVIDER', null),
-            'client' => env('SANCTUM_GUARD_CLIENT'),
-            'web' =>  env('SANCTUM_WEB_CLIENTS', '*'),
-            'requests' => ['api.user'],
-        ],
-    ],
+    'guard' => ['web'],
 
     /*
     |--------------------------------------------------------------------------

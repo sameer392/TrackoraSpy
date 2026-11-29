@@ -1,4 +1,3 @@
-import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -6,48 +5,23 @@ import 'package:material_ui/material_ui.dart';
 import 'package:mobile_app/main.dart';
 import 'package:mobile_app/models/login_result.dart';
 import 'package:mobile_app/providers/auth_providers.dart';
+import 'package:mobile_app/providers/device_providers.dart';
 import 'package:mobile_app/services/auth_api.dart';
+import 'package:mobile_app/services/device_api.dart';
 import 'package:mobile_app/services/token_storage.dart';
 
-/// Returns a canned result or throws the configured exception.
-class FakeAuthApi extends AuthApi {
-  FakeAuthApi({this.result, this.error}) : super(Dio());
+import 'support/fakes.dart';
 
-  final LoginResult? result;
-  final Object? error;
-
-  @override
-  Future<LoginResult> login({
-    required String email,
-    required String password,
-  }) async {
-    if (error != null) {
-      throw error!;
-    }
-    return result!;
-  }
-}
-
-/// Keeps the token in memory instead of the platform keystore.
-class FakeTokenStorage extends TokenStorage {
-  String? saved;
-
-  @override
-  Future<void> saveToken(String token) async {
-    saved = token;
-  }
-
-  @override
-  Future<void> deleteToken() async {
-    saved = null;
-  }
-}
-
-Widget _app({required AuthApi api, required TokenStorage storage}) {
+Widget _app({
+  required AuthApi api,
+  required TokenStorage storage,
+  DeviceApi? deviceApi,
+}) {
   return ProviderScope(
     overrides: [
       authApiProvider.overrideWithValue(api),
       tokenStorageProvider.overrideWithValue(storage),
+      deviceApiProvider.overrideWithValue(deviceApi ?? FakeDeviceApi()),
     ],
     child: const MyApp(),
   );
@@ -79,7 +53,7 @@ void main() {
     expect(find.text('Enter your password.'), findsOneWidget);
   });
 
-  testWidgets('successful login stores the token and shows the home screen',
+  testWidgets('successful login stores the token and opens the devices screen',
       (tester) async {
     final storage = FakeTokenStorage();
     await tester.pumpWidget(_app(
@@ -90,7 +64,7 @@ void main() {
     await _enterCredentialsAndSubmit(tester);
 
     expect(storage.saved, 'tok-123');
-    expect(find.text('Signed in as Asha'), findsOneWidget);
+    expect(find.text('My devices'), findsOneWidget);
   });
 
   testWidgets('wrong credentials show an error and keep the login screen',
