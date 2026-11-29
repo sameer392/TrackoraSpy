@@ -28,6 +28,7 @@ Widget _app({
 }
 
 Future<void> _enterCredentialsAndSubmit(WidgetTester tester) async {
+  await tester.pumpAndSettle(); // finish the startup session check first
   await tester.enterText(find.widgetWithText(TextFormField, 'Email'), 'parent@example.com');
   await tester.enterText(find.widgetWithText(TextFormField, 'Password'), 'password123');
   await tester.tap(find.byKey(const Key('login-button')));
@@ -37,6 +38,7 @@ Future<void> _enterCredentialsAndSubmit(WidgetTester tester) async {
 void main() {
   testWidgets('shows the login screen first', (tester) async {
     await tester.pumpWidget(_app(api: FakeAuthApi(), storage: FakeTokenStorage()));
+    await tester.pumpAndSettle();
 
     expect(find.text('Sign in'), findsWidgets);
     expect(find.widgetWithText(TextFormField, 'Email'), findsOneWidget);
@@ -45,6 +47,7 @@ void main() {
 
   testWidgets('validates empty fields without calling the API', (tester) async {
     await tester.pumpWidget(_app(api: FakeAuthApi(), storage: FakeTokenStorage()));
+    await tester.pumpAndSettle();
 
     await tester.tap(find.byKey(const Key('login-button')));
     await tester.pumpAndSettle();

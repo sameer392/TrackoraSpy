@@ -14,6 +14,12 @@ class InvalidCredentialsException implements Exception {
   const InvalidCredentialsException();
 }
 
+/// A saved token was rejected by the backend (HTTP 401), so the user must
+/// sign in again.
+class SessionExpiredException implements Exception {
+  const SessionExpiredException();
+}
+
 /// The backend could not be reached or returned an unexpected response.
 class AuthNetworkException implements Exception {
   const AuthNetworkException([this.details]);

@@ -25,7 +25,7 @@ final tokenStorageProvider = Provider<TokenStorage>((ref) {
   return TokenStorage();
 });
 
-enum AuthStatus { signedOut, submitting, signedIn }
+enum AuthStatus { restoring, signedOut, submitting, signedIn }
 
 class AuthState {
   const AuthState({
@@ -44,7 +44,40 @@ class AuthState {
 
 class AuthController extends Notifier<AuthState> {
   @override
-  AuthState build() => const AuthState.signedOut();
+  AuthState build() {
+    // Check any saved token in the background. Until that finishes the app
+    // shows a splash screen instead of the login form.
+    Future.microtask(_restoreSession);
+    return const AuthState(status: AuthStatus.restoring);
+  }
+
+  /// Signs the user back in if the saved token is still accepted.
+  ///
+  /// A rejected token is deleted. If the server cannot be reached, the token
+  /// is kept and the login screen is shown so the user can try again later.
+  Future<void> _restoreSession() async {
+    final storage = ref.read(tokenStorageProvider);
+    final token = await storage.readToken();
+    if (token == null) {
+      state = const AuthState.signedOut();
+      return;
+    }
+    try {
+      final name = await ref
+          .read(authApiProvider)
+          .currentUserName(token: token);
+      state = AuthState(status: AuthStatus.signedIn, userName: name);
+    } on SessionExpiredException {
+      await storage.deleteToken();
+      state = const AuthState.signedOut(
+        errorMessage: 'Your session has expired. Please sign in again.',
+      );
+    } on AuthNetworkException {
+      state = const AuthState.signedOut(
+        errorMessage: 'Could not reach the server. Sign in to continue.',
+      );
+    }
+  }
 
   /// Signs in and stores the token. Updates [state] with progress and
   /// any error so the UI can react.

@@ -36,8 +36,28 @@ class _AuthGate extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final status = ref.watch(authControllerProvider.select((s) => s.status));
-    return status == AuthStatus.signedIn
-        ? const DevicesScreen()
-        : const LoginScreen();
+    switch (status) {
+      case AuthStatus.restoring:
+        return const _SplashScreen();
+      case AuthStatus.signedIn:
+        return const DevicesScreen();
+      case AuthStatus.signedOut:
+      case AuthStatus.submitting:
+        return const LoginScreen();
+    }
+  }
+}
+
+/// Shown briefly at startup while a saved sign-in is checked.
+class _SplashScreen extends StatelessWidget {
+  const _SplashScreen();
+
+  @override
+  Widget build(BuildContext context) {
+    return const Scaffold(
+      body: Center(
+        child: CircularProgressIndicator(key: Key('splash-progress')),
+      ),
+    );
   }
 }
