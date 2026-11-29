@@ -59,7 +59,13 @@ class SessionController extends Controller
             ]);
         });
 
-        $this->logEvent($user->id, 'session_requested', "Requested session for device: {$device->device_id}");
+        // The owner watching their own device needs no approval step.
+        if ($device->user_id === $user->id) {
+            $session->update(['status' => 'active', 'started_at' => now()]);
+            $this->logEvent($user->id, 'session_started', "Owner started live view for device: {$device->device_id}");
+        } else {
+            $this->logEvent($user->id, 'session_requested', "Requested session for device: {$device->device_id}");
+        }
 
         return response()->json([
             'message' => 'Session requested successfully',

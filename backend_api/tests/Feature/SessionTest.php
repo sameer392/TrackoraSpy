@@ -137,4 +137,21 @@ class SessionTest extends TestCase
             ->assertJsonPath('message', 'You already have a pending request for this device.');
         $this->assertDatabaseCount('camera_sessions', 1);
     }
+
+    #[\PHPUnit\Framework\Attributes\Test]
+    public function owner_requesting_their_own_device_starts_the_session_without_approval(): void
+    {
+        $owner = UserFactory::new()->create();
+        $device = FamilyDeviceFactory::new()->forUser($owner)->create();
+        $token = $owner->createToken('test')->plainTextToken;
+
+        $response = $this->withToken($token)->postJson('/api/sessions', ['device_id' => $device->id]);
+
+        $response->assertStatus(201);
+        $this->assertDatabaseHas('camera_sessions', [
+            'device_id' => $device->id,
+            'requested_by_user_id' => $owner->id,
+            'status' => 'active',
+        ]);
+    }
 }

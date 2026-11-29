@@ -280,7 +280,7 @@ class _DeviceDetailScreenState extends ConsumerState<DeviceDetailScreen> {
           ? null
           : () => _run(
                 () => ref.read(sessionsControllerProvider.notifier).request(widget.device.deviceId),
-                success: 'Live view requested. Waiting for the owner.',
+                success: 'Live view requested.',
               ),
     );
   }

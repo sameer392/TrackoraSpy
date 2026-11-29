@@ -118,7 +118,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(sessionApi.requestedCodes, ['DEV-001']);
-    expect(find.text('Live view requested. Waiting for the owner.'), findsOneWidget);
+    expect(find.text('Live view requested.'), findsOneWidget);
     await _close(tester);
   });
 
