@@ -6,6 +6,7 @@ use App\Http\Controllers\Api\DeviceController;
 use App\Http\Controllers\Api\DeviceRegistrationController;
 use App\Http\Controllers\Api\PairingCodeController;
 use App\Http\Controllers\Api\SessionController;
+use App\Http\Controllers\Api\SignalController;
 
 Route::post('/register', [AuthController::class, 'register']);
 Route::post('/login', [AuthController::class, 'login']);
@@ -17,6 +18,11 @@ Route::post('/devices/register', [DeviceRegistrationController::class, 'register
 Route::middleware('auth:sanctum')->group(function () {
     // Monitored device: report that it is online.
     Route::post('/devices/heartbeat', [DeviceRegistrationController::class, 'heartbeat']);
+    Route::get('/devices/active-sessions', [SignalController::class, 'activeForDevice']);
+
+    // Live-view signaling: the device or the viewer who requested the session.
+    Route::get('/sessions/{session}/signals', [SignalController::class, 'index']);
+    Route::post('/sessions/{session}/signals', [SignalController::class, 'store']);
 
     // Account (owner or requester) endpoints. Device tokens are refused here.
     Route::middleware('account')->group(function () {
