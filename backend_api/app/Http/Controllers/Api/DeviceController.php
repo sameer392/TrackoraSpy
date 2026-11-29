@@ -5,7 +5,6 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\FamilyDevice;
 use App\Models\AuditEvent;
-use App\Http\Requests\RegisterDeviceRequest;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -24,28 +23,6 @@ class DeviceController extends Controller
         return response()->json([
             'data' => $devices
         ]);
-    }
-
-    /**
-     * Enroll a new device.
-     */
-    public function store(RegisterDeviceRequest $request): JsonResponse
-    {
-        $user = Auth::user();
-        $validated = $request->validated();
-
-        $device = $user->familyDevices()->create([
-            'device_name' => $validated['device_name'],
-            'device_id' => $validated['device_id'],
-            'status' => $validated['status'] ?? 'pending',
-        ]);
-
-        $this->logEvent($user->id, 'device_enrollment', "Enrolled device: {$device->device_id}");
-
-        return response()->json([
-            'message' => 'Device enrolled successfully',
-            'data' => $device
-        ], 201);
     }
 
     /**

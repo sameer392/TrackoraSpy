@@ -14,26 +14,6 @@ class DeviceTest extends TestCase
     use RefreshDatabase;
 
     #[\PHPUnit\Framework\Attributes\Test]
-    public function user_can_enroll_a_device()
-    {
-        $user = User::factory()->create();
-        $token = $user->createToken('test')->plainTextToken;
-
-        $response = $this->withToken($token)->postJson('/api/devices', [
-            'device_name' => 'Test Device',
-            'device_id' => 'DEV-123',
-            'status' => 'active',
-        ]);
-
-        $response->assertStatus(201);
-        $this->assertDatabaseHas('family_devices', [
-            'device_name' => 'Test Device',
-            'device_id' => 'DEV-123',
-            'user_id' => $user->id,
-        ]);
-    }
-
-    #[\PHPUnit\Framework\Attributes\Test]
     public function user_can_list_their_own_devices()
     {
         $user = User::factory()->create();
@@ -49,20 +29,6 @@ class DeviceTest extends TestCase
 
         $response->assertStatus(200);
         $response->assertJsonCount(1, 'data');
-    }
-
-    #[\PHPUnit\Framework\Attributes\Test]
-    public function user_cannot_enroll_device_with_missing_name()
-    {
-        $user = User::factory()->create();
-        $token = $user->createToken('test')->plainTextToken;
-
-        $response = $this->withToken($token)->postJson('/api/devices', [
-            'device_id' => 'DEV-456',
-            // missing device_name
-        ]);
-
-        $response->assertStatus(422);
     }
 
     #[\PHPUnit\Framework\Attributes\Test]

@@ -62,6 +62,8 @@ class TestCase extends Orchestra
     protected function getEnvironmentSetUp($app): void
     {
         $app->config['session.lifetime'] = 120;
+        // Mirror the route middleware alias from bootstrap/app.php.
+        $app['router']->aliasMiddleware('account', \App\Http\Middleware\EnsureAccountToken::class);
         $app->config['app.key'] = 'base64:'.base64_encode(str_repeat('a', 32));
         // Testbench does not load the project's config/auth.php, so mirror its Sanctum guard.
         $app->config['auth.guards.sanctum'] = [

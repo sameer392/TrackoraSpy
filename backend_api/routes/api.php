@@ -3,29 +3,42 @@
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\DeviceController;
+use App\Http\Controllers\Api\DeviceRegistrationController;
+use App\Http\Controllers\Api\PairingCodeController;
 use App\Http\Controllers\Api\SessionController;
 
 Route::post('/register', [AuthController::class, 'register']);
 Route::post('/login', [AuthController::class, 'login']);
 
+// Called by a monitored device with the pairing code shown in the owner's app.
+Route::post('/devices/register', [DeviceRegistrationController::class, 'register'])
+    ->middleware('throttle:10,1');
+
 Route::middleware('auth:sanctum')->group(function () {
-    Route::post('/logout', [AuthController::class, 'logout']);
-    Route::get('/user', [AuthController::class, 'user']);
+    // Monitored device: report that it is online.
+    Route::post('/devices/heartbeat', [DeviceRegistrationController::class, 'heartbeat']);
 
-    Route::prefix('devices')->group(function () {
-        Route::get('/', [DeviceController::class, 'index']);
-        Route::post('/', [DeviceController::class, 'store']);
-        Route::get('/{device}', [DeviceController::class, 'show']);
-        Route::delete('/{device}', [DeviceController::class, 'destroy']);
-    });
+    // Account (owner or requester) endpoints. Device tokens are refused here.
+    Route::middleware('account')->group(function () {
+        Route::post('/logout', [AuthController::class, 'logout']);
+        Route::get('/user', [AuthController::class, 'user']);
 
-    Route::prefix('sessions')->group(function () {
-        Route::get('/', [SessionController::class, 'index'])->name('sessions.index');
-        Route::post('/', [SessionController::class, 'requestSession'])->name('sessions.store');
-        Route::get('/{session}', [SessionController::class, 'show'])->name('sessions.show');
-        Route::post('/{session}/accept', [SessionController::class, 'accept'])->name('sessions.accept');
-        Route::post('/{session}/deny', [SessionController::class, 'deny'])->name('sessions.deny');
-        Route::post('/{session}/end', [SessionController::class, 'end'])->name('sessions.end');
-        Route::delete('/{session}', [SessionController::class, 'cancel'])->name('sessions.destroy');
+        Route::post('/pairing-codes', [PairingCodeController::class, 'store']);
+
+        Route::prefix('devices')->group(function () {
+            Route::get('/', [DeviceController::class, 'index']);
+            Route::get('/{device}', [DeviceController::class, 'show']);
+            Route::delete('/{device}', [DeviceController::class, 'destroy']);
+        });
+
+        Route::prefix('sessions')->group(function () {
+            Route::get('/', [SessionController::class, 'index'])->name('sessions.index');
+            Route::post('/', [SessionController::class, 'requestSession'])->name('sessions.store');
+            Route::get('/{session}', [SessionController::class, 'show'])->name('sessions.show');
+            Route::post('/{session}/accept', [SessionController::class, 'accept'])->name('sessions.accept');
+            Route::post('/{session}/deny', [SessionController::class, 'deny'])->name('sessions.deny');
+            Route::post('/{session}/end', [SessionController::class, 'end'])->name('sessions.end');
+            Route::delete('/{session}', [SessionController::class, 'cancel'])->name('sessions.destroy');
+        });
     });
 });
