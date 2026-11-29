@@ -18,9 +18,18 @@ Authenticated endpoints need `Authorization: Bearer <token>`. Sanctum issues the
 | Method | Path | Purpose | Responses |
 |---|---|---|---|
 | GET | `/devices` | List the caller's devices. | `200` |
-| POST | `/devices` | Enroll a device. Body: `device_name`, `device_id`, `status`. | `201`; `422` if invalid |
 | GET | `/devices/{device}` | View one device. Owner only. | `200`; `403` for other users |
 | DELETE | `/devices/{device}` | Revoke (delete) a device. Owner only. | `200`; `403` for other users |
+
+### Pairing a monitored device
+
+A device is added by pairing, not by typing its details into the owner's app:
+
+1. The owner creates a code: `POST /api/pairing-codes` (account token). Returns `code` (e.g. `7KQ2-M9XB`) and `expires_at`. Codes expire after 10 minutes.
+2. The monitored phone registers with the code: `POST /api/devices/register` with `pairing_code` and `device_name`. No token is needed. Returns a device `token` and the new `device` (with its `device_id`). Codes work once; `422` if the code is wrong, expired, or used.
+3. The monitored phone sends `POST /api/devices/heartbeat` with its device token once a minute. This sets `last_seen_at` for the owner to see.
+
+Device tokens are refused on account endpoints (sessions, devices, pairing codes) with `403`. Account tokens are refused on the heartbeat with `403`.
 
 ## Camera sessions
 

@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../providers/auth_providers.dart';
+import 'device_setup_screen.dart';
 
 class LoginScreen extends ConsumerStatefulWidget {
   const LoginScreen({super.key});
@@ -103,6 +104,18 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                             child: CircularProgressIndicator(strokeWidth: 2),
                           )
                         : const Text('Sign in'),
+                  ),
+                  const SizedBox(height: 24),
+                  TextButton(
+                    key: const Key('setup-monitored-device'),
+                    onPressed: isSubmitting
+                        ? null
+                        : () => Navigator.of(context).push(
+                              MaterialPageRoute(
+                                builder: (_) => const DeviceSetupScreen(),
+                              ),
+                            ),
+                    child: const Text('Set up this phone as a monitored device'),
                   ),
                 ],
               ),

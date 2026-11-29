@@ -3,6 +3,8 @@ import 'package:mobile_app/models/family_device.dart';
 import 'package:mobile_app/models/login_result.dart';
 import 'package:mobile_app/services/auth_api.dart';
 import 'package:mobile_app/services/device_api.dart';
+import 'package:mobile_app/services/device_registration_api.dart';
+import 'package:mobile_app/services/pairing_api.dart';
 import 'package:mobile_app/services/token_storage.dart';
 
 /// Returns a canned login result or throws the configured exception.
@@ -11,6 +13,12 @@ class FakeAuthApi extends AuthApi {
 
   final LoginResult? result;
   final Object? error;
+
+  /// Answers the startup session check for a saved account token.
+  @override
+  Future<AuthUser> currentUser({required String token}) async {
+    return const AuthUser(name: 'Asha', email: 't@example.com');
+  }
 
   @override
   Future<LoginResult> login({
@@ -24,9 +32,10 @@ class FakeAuthApi extends AuthApi {
   }
 }
 
-/// Keeps the token in memory instead of the platform keystore.
+/// Keeps both tokens in memory instead of the platform keystore.
 class FakeTokenStorage extends TokenStorage {
   String? saved;
+  String? savedDeviceToken;
 
   @override
   Future<String?> readToken() async => saved;
@@ -40,21 +49,29 @@ class FakeTokenStorage extends TokenStorage {
   Future<void> deleteToken() async {
     saved = null;
   }
+
+  @override
+  Future<String?> readDeviceToken() async => savedDeviceToken;
+
+  @override
+  Future<void> saveDeviceToken(String token) async {
+    savedDeviceToken = token;
+  }
+
+  @override
+  Future<void> deleteDeviceToken() async {
+    savedDeviceToken = null;
+  }
 }
 
-/// In-memory device API. Enrolled devices are added to [devices]. Set
-/// [error] to fail loads, or [enrollError] to fail enrolls.
+/// Returns a canned device list, or throws [error] when set.
 class FakeDeviceApi extends DeviceApi {
-  FakeDeviceApi({
-    List<FamilyDevice> devices = const [],
-    this.error,
-    this.enrollError,
-  })  : devices = List.of(devices),
+  FakeDeviceApi({List<FamilyDevice> devices = const [], this.error})
+      : devices = List.of(devices),
         super(Dio());
 
   final List<FamilyDevice> devices;
   final Object? error;
-  final Object? enrollError;
 
   @override
   Future<List<FamilyDevice>> listDevices({required String token}) async {
@@ -63,24 +80,61 @@ class FakeDeviceApi extends DeviceApi {
     }
     return List.of(devices);
   }
+}
+
+/// Returns a canned pairing code, or throws [error] when set.
+class FakePairingApi extends PairingApi {
+  FakePairingApi({this.code = '7KQ2-M9XB', this.error}) : super(Dio());
+
+  final String code;
+  final Object? error;
+  int created = 0;
 
   @override
-  Future<FamilyDevice> enrollDevice({
-    required String token,
-    required String deviceName,
-    required String deviceId,
-    required String status,
-  }) async {
-    if (enrollError != null) {
-      throw enrollError!;
+  Future<PairingCode> createCode({required String token}) async {
+    created++;
+    if (error != null) {
+      throw error!;
     }
-    final device = FamilyDevice(
-      id: devices.length + 1,
-      deviceName: deviceName,
-      deviceId: deviceId,
-      status: status,
+    return PairingCode(
+      code: code,
+      expiresAt: DateTime(2026, 11, 29, 9, 30),
     );
-    devices.add(device);
-    return device;
+  }
+}
+
+/// Records registrations and heartbeats. Set [registerError] or
+/// [heartbeatError] to make those calls fail.
+class FakeDeviceRegistrationApi extends DeviceRegistrationApi {
+  FakeDeviceRegistrationApi({this.registerError, this.heartbeatError})
+      : super(Dio());
+
+  final Object? registerError;
+  final Object? heartbeatError;
+  final List<String> registeredCodes = [];
+  final List<String> heartbeatTokens = [];
+
+  @override
+  Future<DeviceRegistration> register({
+    required String pairingCode,
+    required String deviceName,
+  }) async {
+    if (registerError != null) {
+      throw registerError!;
+    }
+    registeredCodes.add(pairingCode);
+    return DeviceRegistration(
+      token: 'device-token-1',
+      deviceName: deviceName,
+      deviceId: 'DEV-FAKE0001',
+    );
+  }
+
+  @override
+  Future<void> heartbeat({required String token}) async {
+    heartbeatTokens.add(token);
+    if (heartbeatError != null) {
+      throw heartbeatError!;
+    }
   }
 }

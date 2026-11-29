@@ -4,23 +4,12 @@ import 'package:material_ui/material_ui.dart';
 import '../models/family_device.dart';
 import '../providers/auth_providers.dart';
 import '../providers/device_providers.dart';
-import 'enroll_device_screen.dart';
+import 'pair_device_screen.dart';
 import 'sessions_screen.dart';
 
-/// Lists the devices enrolled under the signed-in account.
+/// Lists the devices paired with the signed-in account.
 class DevicesScreen extends ConsumerWidget {
   const DevicesScreen({super.key});
-
-  Future<void> _openEnrollForm(BuildContext context) async {
-    final enrolled = await Navigator.of(context).push<bool>(
-      MaterialPageRoute(builder: (_) => const EnrollDeviceScreen()),
-    );
-    if (enrolled == true && context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Device enrolled.')),
-      );
-    }
-  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -58,10 +47,12 @@ class DevicesScreen extends ConsumerWidget {
         ],
       ),
       floatingActionButton: FloatingActionButton.extended(
-        key: const Key('add-device'),
-        icon: const Icon(Icons.add),
-        label: const Text('Add device'),
-        onPressed: () => _openEnrollForm(context),
+        key: const Key('pair-device'),
+        icon: const Icon(Icons.link),
+        label: const Text('Pair a device'),
+        onPressed: () => Navigator.of(context).push(
+          MaterialPageRoute(builder: (_) => const PairDeviceScreen()),
+        ),
       ),
       body: RefreshIndicator(
         onRefresh: () => ref.read(devicesControllerProvider.notifier).refresh(),

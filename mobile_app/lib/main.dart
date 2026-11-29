@@ -2,8 +2,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'providers/auth_providers.dart';
+import 'providers/device_mode_providers.dart';
 import 'screens/devices_screen.dart';
 import 'screens/login_screen.dart';
+import 'screens/monitored_device_screen.dart';
 
 void main() {
   runApp(
@@ -24,8 +26,27 @@ class MyApp extends StatelessWidget {
         colorScheme: ColorScheme.fromSeed(seedColor: Colors.blue),
         useMaterial3: true,
       ),
-      home: const _AuthGate(),
+      home: const _RootGate(),
     );
+  }
+}
+
+/// A phone registered as a monitored device opens the monitored screen.
+/// Any other phone goes through the account sign-in.
+class _RootGate extends ConsumerWidget {
+  const _RootGate();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final mode = ref.watch(deviceModeControllerProvider.select((s) => s.status));
+    switch (mode) {
+      case DeviceModeStatus.restoring:
+        return const _SplashScreen();
+      case DeviceModeStatus.registered:
+        return const MonitoredDeviceScreen();
+      case DeviceModeStatus.notRegistered:
+        return const _AuthGate();
+    }
   }
 }
 
@@ -48,7 +69,7 @@ class _AuthGate extends ConsumerWidget {
   }
 }
 
-/// Shown briefly at startup while a saved sign-in is checked.
+/// Shown briefly at startup while saved sign-ins are checked.
 class _SplashScreen extends StatelessWidget {
   const _SplashScreen();
 
