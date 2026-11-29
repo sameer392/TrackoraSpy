@@ -35,11 +35,11 @@ requested ──accept──▶ active ──end──▶ ended
 | Method | Path | Who | Purpose |
 |---|---|---|---|
 | GET | `/sessions` | requester or device owner | List visible sessions |
-| POST | `/sessions` | any authenticated user | Request a session. Body: `device_id`. |
+| POST | `/sessions` | any authenticated user | Request a session. Body: `device_code` (the device's shareable ID, e.g. `DEV-7KQ2M9XB`), or `device_id` (numeric database ID). `404` if the device is not found; `422` if the code is unknown. |
 | GET | `/sessions/{session}` | requester or device owner | View a session |
 | POST | `/sessions/{session}/accept` | device owner | Accept a `requested` session |
 | POST | `/sessions/{session}/deny` | device owner | Deny a `requested` session |
 | POST | `/sessions/{session}/end` | device owner | End an `active` session |
-| DELETE | `/sessions/{session}` | requester | Cancel. Currently a hard delete (see [PROJECT_STATUS.md](PROJECT_STATUS.md)). |
+| DELETE | `/sessions/{session}` | requester | Cancel a `requested` session. It is kept with status `ended`, not deleted. |
 
 Request, accept, deny, end, and device actions each write an `AuditEvent`.

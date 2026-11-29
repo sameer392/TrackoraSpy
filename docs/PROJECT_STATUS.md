@@ -29,11 +29,10 @@ Fixed in the latest round:
 - Test harness: loads the project's migrations and routes, registers the Sanctum provider, sets an app key, and fixes a few test bugs.
 
 Open items:
-1. **Cancel is a hard delete.** `DELETE /api/sessions/{id}` removes the row, so cancelled requests leave no record. The status enum has no `cancelled` value.
-4. **Revoked devices are hard-deleted.** Requests for a revoked device fail only because the row is gone.
-5. **Dependency advisories.** `composer audit` reported 14 advisories across 6 packages after the Testbench install. Not yet reviewed.
-6. **Database name.** The local `.env` uses the MySQL database `mspy`. Rename it on your server if you want the new name everywhere.
-7. **Composer package name.** `composer.json` still says `laravel/laravel`.
+1. **Revoked devices are hard-deleted.** Requests for a revoked device fail only because the row is gone.
+2. **Dependency advisories.** `composer audit` reported 14 advisories across 6 packages after the Testbench install. Not yet reviewed.
+3. **Database name.** The local `.env` uses the MySQL database `mspy`. Rename it on your server if you want the new name everywhere.
+4. **Composer package name.** `composer.json` still says `laravel/laravel`.
 
 ## Mobile app
 

@@ -23,7 +23,10 @@ class SessionController extends Controller
         $user = Auth::user();
         $validated = $request->validated();
 
-        $device = FamilyDevice::find($validated['device_id']);
+        $deviceId = $validated['device_id']
+            ?? FamilyDevice::where('device_id', $validated['device_code'])->value('id');
+
+        $device = FamilyDevice::find($deviceId);
         if (!$device) {
             return response()->json(['message' => 'Device not found'], 404);
         }
@@ -37,15 +40,15 @@ class SessionController extends Controller
         // Let's check if the device is still in the system.
         // The SessionRequest validation already checks existence in 'family_devices'.
 
-        $session = DB::transaction(function () use ($user, $validated) {
+        $session = DB::transaction(function () use ($user, $deviceId) {
             return CameraSession::create([
-                'device_id' => $validated['device_id'],
+                'device_id' => $deviceId,
                 'requested_by_user_id' => $user->id,
                 'status' => 'requested',
             ]);
         });
 
-        $this->logEvent($user->id, 'session_requested', "Requested session for device: {$validated['device_id']}");
+        $this->logEvent($user->id, 'session_requested', "Requested session for device: {$device->device_id}");
 
         return response()->json([
             'message' => 'Session requested successfully',

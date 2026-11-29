@@ -86,4 +86,39 @@ class SessionTest extends TestCase
         $response = $this->withToken($token)->getJson('/api/sessions');
         $response->assertStatus(200);
     }
+
+    #[\PHPUnit\Framework\Attributes\Test]
+    public function user_can_request_a_session_using_the_device_code(): void
+    {
+        $owner = UserFactory::new()->create();
+        $requester = UserFactory::new()->create();
+        $device = FamilyDeviceFactory::new()->forUser($owner)->create([
+            'device_id' => 'DEV-SHARE01',
+        ]);
+        $token = $requester->createToken('test')->plainTextToken;
+
+        $response = $this->withToken($token)->postJson('/api/sessions', [
+            'device_code' => 'DEV-SHARE01',
+        ]);
+
+        $response->assertStatus(201);
+        $this->assertDatabaseHas('camera_sessions', [
+            'device_id' => $device->id,
+            'requested_by_user_id' => $requester->id,
+            'status' => 'requested',
+        ]);
+    }
+
+    #[\PHPUnit\Framework\Attributes\Test]
+    public function user_cannot_request_a_session_for_an_unknown_device_code(): void
+    {
+        $user = UserFactory::new()->create();
+        $token = $user->createToken('test')->plainTextToken;
+
+        $response = $this->withToken($token)->postJson('/api/sessions', [
+            'device_code' => 'DEV-NOPE0000',
+        ]);
+
+        $response->assertStatus(422);
+    }
 }

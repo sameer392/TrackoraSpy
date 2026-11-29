@@ -5,6 +5,7 @@ import '../models/family_device.dart';
 import '../providers/auth_providers.dart';
 import '../providers/device_providers.dart';
 import 'enroll_device_screen.dart';
+import 'sessions_screen.dart';
 
 /// Lists the devices enrolled under the signed-in account.
 class DevicesScreen extends ConsumerWidget {
@@ -29,6 +30,14 @@ class DevicesScreen extends ConsumerWidget {
       appBar: AppBar(
         title: const Text('My devices'),
         actions: [
+          IconButton(
+            key: const Key('open-sessions'),
+            tooltip: 'Sessions',
+            icon: const Icon(Icons.videocam),
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => const SessionsScreen()),
+            ),
+          ),
           IconButton(
             tooltip: 'Sign out',
             icon: const Icon(Icons.logout),
