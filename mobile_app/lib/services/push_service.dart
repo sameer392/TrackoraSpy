@@ -64,6 +64,12 @@ Future<void> showLiveViewAlert(String sessionId) async {
 /// next start.
 Future<void> registerPushToken({required String deviceToken}) async {
   try {
+    // getToken() is deprecated in firebase_messaging 17.x, but it is the only
+    // call that returns the FCM token the server sends to. The suggested
+    // replacement, onRegistered, emits the Firebase Installation ID, which
+    // FCM does not accept as a message target. Keep this until the server
+    // is changed and approved.
+    // ignore: deprecated_member_use
     final token = await FirebaseMessaging.instance.getToken();
     if (token == null) {
       return;
