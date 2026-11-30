@@ -41,4 +41,11 @@ return [
         'project_id' => env('FIREBASE_PROJECT_ID', 'trackora-spy'),
     ],
 
+    'turn' => [
+        'host' => env('TURN_HOST'),
+        'port' => (int) env('TURN_PORT', 3478),
+        'secret' => env('TURN_SECRET'),
+        'ttl' => (int) env('TURN_TTL', 3600),
+    ],
+
 ];

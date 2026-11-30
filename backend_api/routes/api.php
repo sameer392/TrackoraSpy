@@ -7,6 +7,7 @@ use App\Http\Controllers\Api\DeviceRegistrationController;
 use App\Http\Controllers\Api\PairingCodeController;
 use App\Http\Controllers\Api\SessionController;
 use App\Http\Controllers\Api\SignalController;
+use App\Http\Controllers\Api\TurnController;
 
 Route::post('/register', [AuthController::class, 'register']);
 Route::post('/login', [AuthController::class, 'login']);
@@ -20,6 +21,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/devices/heartbeat', [DeviceRegistrationController::class, 'heartbeat']);
     Route::post('/devices/unregister', [DeviceRegistrationController::class, 'unregister']);
     Route::post('/devices/push-token', [DeviceRegistrationController::class, 'pushToken']);
+    Route::get('/turn-credentials', [TurnController::class, 'credentials']);
     Route::get('/devices/active-sessions', [SignalController::class, 'activeForDevice']);
 
     // Live-view signaling: the device or the viewer who requested the session.
