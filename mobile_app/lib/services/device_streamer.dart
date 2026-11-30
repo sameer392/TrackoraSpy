@@ -89,7 +89,9 @@ class DeviceStreamer implements LiveSession {
     _pendingRemote.clear();
     _queuedLocal.clear();
 
-    final connection = await createPeerConnection(rtcConfiguration);
+    final connection = await createPeerConnection(
+      await api.iceConfiguration(token: deviceToken),
+    );
     _connection = connection;
     for (final track in _stream?.getVideoTracks() ?? const <MediaStreamTrack>[]) {
       await connection.addTrack(track, _stream!);

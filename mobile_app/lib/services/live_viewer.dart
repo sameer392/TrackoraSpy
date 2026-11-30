@@ -96,7 +96,9 @@ class LiveViewer implements LiveSession {
     _remoteSet = false;
     _pending.clear();
 
-    final connection = await createPeerConnection(rtcConfiguration);
+    final connection = await createPeerConnection(
+      await api.iceConfiguration(token: accountToken),
+    );
     _connection = connection;
     connection.onTrack = (event) {
       if (event.streams.isNotEmpty) {

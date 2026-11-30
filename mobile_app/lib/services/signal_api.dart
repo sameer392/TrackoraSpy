@@ -1,6 +1,7 @@
 import 'package:dio/dio.dart';
 
 import '../models/api_exception.dart';
+import 'live_session.dart';
 
 /// One signaling message relayed by the server.
 class SignalMessage {
@@ -89,6 +90,24 @@ class SignalApi {
   }
 
   Options _auth(String token) => Options(headers: {'Authorization': 'Bearer $token'});
+
+  /// ICE servers for a live view: STUN plus the TURN relay with short-lived
+  /// credentials. Falls back to public STUN if the server can't be reached.
+  Future<Map<String, dynamic>> iceConfiguration({required String token}) async {
+    try {
+      final response = await _dio.get<Map<String, dynamic>>(
+        '/turn-credentials',
+        options: _auth(token),
+      );
+      final data = response.data;
+      if (data != null && data['iceServers'] is List) {
+        return {'iceServers': data['iceServers']};
+      }
+    } on Object {
+      // Use the default below.
+    }
+    return rtcConfiguration; // the default constant in live_session.dart
+  }
 
   Future<Map<String, dynamic>> _send(
     Future<Response<Map<String, dynamic>>> Function() call,
